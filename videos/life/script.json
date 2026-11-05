@@ -1,0 +1,187 @@
+{
+ "title": "Two stars, two endings",
+ "kicker": "Astronomy \u00b7 Unit 2 \u00b7 Chapter 3",
+ "padRoot": 55,
+ "beats": [
+  {
+   "id": "hook",
+   "kind": "hook",
+   "sentences": [
+    {
+     "say": "Two stars, born from one cloud of gas. One is like our Sun, the other is about thirty solar masses.",
+     "sub": "Two stars, born from one cloud of gas. One is like our Sun, the other about 30 solar masses."
+    },
+    {
+     "say": "The heavy one has more fuel... so which dies first?"
+    }
+   ],
+   "cues": [
+    {
+     "at": "0+0.6",
+     "sfx": "pulse"
+    },
+    {
+     "at": "1",
+     "sfx": "tick"
+    }
+   ]
+  },
+  {
+   "id": "burn",
+   "kind": "picture",
+   "sentences": [
+    {
+     "say": "Both fuse hydrogen in their cores."
+    },
+    {
+     "say": "The heavy one has a much bigger tank... but it burns far, far faster."
+    }
+   ],
+   "cues": [
+    {
+     "at": "1+1.5",
+     "sfx": "tick"
+    }
+   ]
+  },
+  {
+   "id": "life",
+   "kind": "result",
+   "sentences": [
+    {
+     "say": "The heavier the star, the shorter its life."
+    },
+    {
+     "say": "The giant burns out first.",
+     "reveal": true
+    }
+   ],
+   "hold": 1.4,
+   "cues": [
+    {
+     "at": "0+1.0",
+     "sfx": "tick"
+    },
+    {
+     "at": "1e",
+     "sfx": "chime"
+    }
+   ]
+  },
+  {
+   "id": "light",
+   "kind": "picture",
+   "sentences": [
+    {
+     "say": "Its core runs out of hydrogen. The outer layers swell and cool... a red giant."
+    },
+    {
+     "say": "Helium fuses into carbon and oxygen, and then the core stops."
+    },
+    {
+     "say": "The envelope drifts away as a glowing shell... a planetary nebula."
+    },
+    {
+     "say": "The core left behind is a white dwarf, the size of Earth."
+    }
+   ],
+   "cues": [
+    {
+     "at": "0+3.0",
+     "sfx": "pulse"
+    },
+    {
+     "at": "2+0.5",
+     "sfx": "chime"
+    }
+   ]
+  },
+  {
+   "id": "heavy",
+   "kind": "picture",
+   "sentences": [
+    {
+     "say": "The heavy star burns shell after shell, like an onion."
+    },
+    {
+     "say": "Hydrogen, helium, carbon, neon, oxygen, silicon... iron."
+    },
+    {
+     "say": "Iron is the end, because fusing it costs energy."
+    },
+    {
+     "say": "The core collapses in under a second... a supernova!"
+    },
+    {
+     "say": "What remains is a neutron star, or a black hole."
+    }
+   ],
+   "cues": [
+    {
+     "at": "3+1.6",
+     "sfx": "sting"
+    },
+    {
+     "at": "4",
+     "sfx": "pulse"
+    }
+   ]
+  },
+  {
+   "id": "why",
+   "kind": "why",
+   "sentences": [
+    {
+     "say": "So the mass decides the ending."
+    },
+    {
+     "say": "Below about eight solar masses, a white dwarf."
+    },
+    {
+     "say": "Above that, the core collapses."
+    }
+   ],
+   "cues": [
+    {
+     "at": "2+0.2",
+     "sfx": "pulse"
+    }
+   ]
+  },
+  {
+   "id": "trap",
+   "kind": "trap",
+   "sentences": [
+    {
+     "say": "Exam trap!"
+    },
+    {
+     "say": "Is a five solar mass star too heavy for a white dwarf?"
+    },
+    {
+     "say": "No! Compare the mass of the remnant, not of the star."
+    },
+    {
+     "say": "Stars lose most of their mass on the way. The limit applies to what is left."
+    }
+   ],
+   "hold": 0.8
+  },
+  {
+   "id": "end",
+   "kind": "summary",
+   "minDur": 6.0,
+   "sentences": [
+    {
+     "say": "Light stars fade gently into white dwarfs... heavy stars burn fast, and die in a supernova."
+    }
+   ],
+   "cues": [
+    {
+     "at": "0e",
+     "sfx": "chime"
+    }
+   ]
+  }
+ ]
+}

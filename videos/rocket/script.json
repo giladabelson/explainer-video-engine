@@ -1,0 +1,205 @@
+{
+ "title": "Light falling in a rocket",
+ "kicker": "Gravity \u00b7 Chapter 6 \u00b7 Part A",
+ "padRoot": 55,
+ "beats": [
+  {
+   "id": "hook",
+   "kind": "hook",
+   "sentences": [
+    {
+     "say": "Put two identical clocks in a rocket... one at the top, one at the bottom."
+    },
+    {
+     "say": "Do they tick at the same rate?"
+    }
+   ],
+   "cues": [
+    {
+     "at": "1.5s",
+     "sfx": "tick"
+    },
+    {
+     "at": "2.5s",
+     "sfx": "tick"
+    },
+    {
+     "at": "3.5s",
+     "sfx": "tick"
+    }
+   ]
+  },
+  {
+   "id": "pulses",
+   "kind": "picture",
+   "sentences": [
+    {
+     "say": "Alice, at the top, sends flashes of light down to Bob at a steady rhythm."
+    },
+    {
+     "say": "But the rocket is speeding up."
+    },
+    {
+     "say": "So while each flash falls, Bob's floor rushes up to meet it."
+    },
+    {
+     "say": "Each flash has a little less distance to travel than the one before."
+    }
+   ],
+   "cues": [
+    {
+     "at": "1.6s",
+     "sfx": "pulse"
+    },
+    {
+     "at": "4.1s",
+     "sfx": "pulse"
+    },
+    {
+     "at": "6.6s",
+     "sfx": "pulse"
+    },
+    {
+     "at": "9.1s",
+     "sfx": "pulse"
+    },
+    {
+     "at": "11.6s",
+     "sfx": "pulse"
+    },
+    {
+     "at": "14.1s",
+     "sfx": "pulse"
+    },
+    {
+     "at": "16.6s",
+     "sfx": "pulse"
+    }
+   ]
+  },
+  {
+   "id": "diagram",
+   "kind": "picture",
+   "sentences": [
+    {
+     "say": "Draw it in spacetime... time runs across, height runs up."
+    },
+    {
+     "say": "The flashes leave Alice evenly spaced..."
+    },
+    {
+     "say": "but they reach Bob closer together.",
+     "reveal": true
+    }
+   ],
+   "cues": [
+    {
+     "at": "2e+0.1",
+     "sfx": "tick"
+    }
+   ]
+  },
+  {
+   "id": "why",
+   "kind": "why",
+   "sentences": [
+    {
+     "say": "Closer together means a higher frequency."
+    },
+    {
+     "say": "Light falling down arrives blueshifted... light climbing up arrives redshifted."
+    },
+    {
+     "say": "Inside the rocket, this is just the Doppler effect."
+    }
+   ]
+  },
+  {
+   "id": "earth",
+   "kind": "twist",
+   "sentences": [
+    {
+     "say": "Now park the rocket on Earth, where nothing moves."
+    },
+    {
+     "say": "The equivalence principle says a closed box cannot tell gravity from acceleration."
+    },
+    {
+     "say": "So the very same shift must happen here."
+    }
+   ]
+  },
+  {
+   "id": "result",
+   "kind": "result",
+   "sentences": [
+    {
+     "say": "The shift grows with the height, and with the strength of gravity."
+    },
+    {
+     "say": "Light is so fast that the shift is tiny... but it is real.",
+     "reveal": true
+    }
+   ],
+   "hold": 1.4,
+   "cues": [
+    {
+     "at": "0+1.2",
+     "sfx": "tick"
+    },
+    {
+     "at": "1e",
+     "sfx": "chime"
+    }
+   ]
+  },
+  {
+   "id": "pound",
+   "kind": "history",
+   "sentences": [
+    {
+     "say": "In nineteen sixty, Pound and Rebka sent gamma rays down a Harvard tower, twenty two and a half meters tall.",
+     "sub": "1960: Pound and Rebka sent gamma rays down a Harvard tower, 22.5 m tall."
+    },
+    {
+     "say": "They measured exactly this blueshift."
+    }
+   ]
+  },
+  {
+   "id": "trap",
+   "kind": "trap",
+   "sentences": [
+    {
+     "say": "Exam trap!"
+    },
+    {
+     "say": "Which clock runs faster? The higher one."
+    },
+    {
+     "say": "Not because gravity squeezes the lower clock. Both clocks are perfect."
+    },
+    {
+     "say": "The difference is in how light links the two places."
+    }
+   ],
+   "hold": 0.8
+  },
+  {
+   "id": "end",
+   "kind": "summary",
+   "minDur": 6.0,
+   "sentences": [
+    {
+     "say": "Light falling down gets bluer, light climbing up gets redder... so the higher clock runs faster."
+    }
+   ],
+   "cues": [
+    {
+     "at": "0e",
+     "sfx": "chime"
+    }
+   ]
+  }
+ ]
+}

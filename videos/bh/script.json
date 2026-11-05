@@ -1,0 +1,49 @@
+{
+ "title": "Falling toward a black hole",
+ "kicker": "Astronomy · Unit 2 · Chapter 7",
+ "padRoot": 55,
+ "beats": [
+  {"id": "hook", "kind": "hook", "sentences": [
+    {"say": "What if you could squeeze the Sun... until even light cannot escape?"},
+    {"say": "How small would it have to be?"}
+  ], "cues": [{"at": "1.5s", "sfx": "tick"}]},
+  {"id": "michell", "kind": "history", "sentences": [
+    {"say": "In seventeen eighty three, John Michell asked the same question.", "sub": "1783: John Michell asked the same question."},
+    {"say": "A star so dense that light falls back... a dark star."},
+    {"say": "He used Newton's physics, and got the right size by luck.", "sub": "He used Newton's physics, and got the right size by luck. Schwarzschild did it properly in 1916."}
+  ]},
+  {"id": "rs", "kind": "result", "sentences": [
+    {"say": "Set the escape speed equal to the speed of light, and you get a radius."},
+    {"say": "For the Sun, only about three kilometers."},
+    {"say": "For the Earth, about nine millimeters... a marble.", "reveal": true},
+    {"say": "That edge is the event horizon... a one way door."}
+  ], "cues": [{"at": "1e", "sfx": "chime"}]},
+  {"id": "tides", "kind": "picture", "sentences": [
+    {"say": "Now an astronaut falls in, feet first."},
+    {"say": "Gravity pulls his feet harder than his head, because they are closer."},
+    {"say": "He does not feel the pull itself... he feels the difference."},
+    {"say": "Stretched along, squeezed sideways. Spaghettification."}
+  ], "cues": [{"at": "3+0.2", "sfx": "tick"}]},
+  {"id": "big", "kind": "twist", "sentences": [
+    {"say": "Here is the twist. A small black hole is the cruel one."},
+    {"say": "Its tides tear you apart long before the horizon."},
+    {"say": "A giant, like the one at the center of our galaxy, is gentle."},
+    {"say": "You would cross its horizon without noticing."}
+  ]},
+  {"id": "red", "kind": "result", "sentences": [
+    {"say": "Now he sends a radio signal with a steady beat."},
+    {"say": "Deep in the well, his clock ticks slower, as seen from far away."},
+    {"say": "So the far ship receives a lower frequency... redshifted."},
+    {"say": "At the horizon, the beat stops completely.", "reveal": true}
+  ], "hold": 0.6, "cues": [{"at": "1+1", "sfx": "tick"}, {"at": "3e", "sfx": "chime"}]},
+  {"id": "trap", "kind": "trap", "sentences": [
+    {"say": "Exam trap!"},
+    {"say": "Tides are a difference."},
+    {"say": "A falling body feels no pull at all... only the difference between head and feet."},
+    {"say": "So never use the pull itself as the stretch."}
+  ], "hold": 0.8},
+  {"id": "end", "kind": "summary", "minDur": 6.0, "sentences": [
+    {"say": "Near a black hole, the difference in gravity tears you apart... and every signal you send arrives redder."}
+  ], "cues": [{"at": "0e", "sfx": "chime"}]}
+ ]
+}

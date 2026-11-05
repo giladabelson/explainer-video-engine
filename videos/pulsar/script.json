@@ -1,0 +1,171 @@
+{
+ "title": "A lighthouse made of neutrons",
+ "kicker": "Astronomy \u00b7 Unit 2 \u00b7 Chapter 6",
+ "padRoot": 55,
+ "beats": [
+  {
+   "id": "hook",
+   "kind": "hook",
+   "sentences": [
+    {
+     "say": "Cambridge, nineteen sixty seven. A radio telescope hears a tick every one point three three seven seconds.",
+     "sub": "1967: a radio signal ticks every 1.337 s"
+    },
+    {
+     "say": "Too regular for nature... so who is sending it?"
+    }
+   ],
+   "cues": [
+    {
+     "at": "0+3.000",
+     "sfx": "tick"
+    },
+    {
+     "at": "0+4.337",
+     "sfx": "tick"
+    },
+    {
+     "at": "0+5.674",
+     "sfx": "tick"
+    },
+    {
+     "at": "0+7.011",
+     "sfx": "tick"
+    },
+    {
+     "at": "0+8.348",
+     "sfx": "tick"
+    },
+    {
+     "at": "0+9.685",
+     "sfx": "tick"
+    },
+    {
+     "at": "0+11.022",
+     "sfx": "tick"
+    },
+    {
+     "at": "0+12.359",
+     "sfx": "tick"
+    }
+   ]
+  },
+  {
+   "id": "bell",
+   "kind": "history",
+   "sentences": [
+    {
+     "say": "Jocelyn Bell, a PhD student, spotted a bit of scruff on the chart paper."
+    },
+    {
+     "say": "It repeated at the same rhythm, so she nicknamed it L G M one. Little green men.",
+     "sub": "She nicknamed it LGM-1: little green men."
+    },
+    {
+     "say": "Her supervisor shared the Nobel Prize in nineteen seventy four. She did not.",
+     "sub": "Her supervisor shared the 1974 Nobel Prize. She did not."
+    }
+   ]
+  },
+  {
+   "id": "lighthouse",
+   "kind": "picture",
+   "sentences": [
+    {
+     "say": "The real source is a neutron star... a city sized ball that spins."
+    },
+    {
+     "say": "Its magnetic field is tilted, and funnels two beams out of the poles."
+    },
+    {
+     "say": "Every time a beam sweeps across Earth, we see one pulse.",
+     "reveal": true
+    },
+    {
+     "say": "A lighthouse made of neutrons."
+    }
+   ],
+   "cues": [
+    {
+     "at": "2+0.5",
+     "sfx": "pulse"
+    }
+   ]
+  },
+  {
+   "id": "why",
+   "kind": "why",
+   "sentences": [
+    {
+     "say": "Why must it be so small and dense?"
+    },
+    {
+     "say": "Anything turning that fast flies apart... unless gravity at its equator wins."
+    },
+    {
+     "say": "The Crab pulsar needs at least a hundred billion grams in every cubic centimeter."
+    },
+    {
+     "say": "A white dwarf is far too thin. Only a neutron star is dense enough."
+    }
+   ],
+   "cues": [
+    {
+     "at": "2+0.6",
+     "sfx": "chime"
+    }
+   ]
+  },
+  {
+   "id": "crab",
+   "kind": "result",
+   "sentences": [
+    {
+     "say": "The Crab pulsar sits in a supernova wreck that Chinese astronomers saw in ten fifty four.",
+     "sub": "The Crab pulsar sits in the remnant of the supernova seen in 1054."
+    },
+    {
+     "say": "It spins about thirty turns every second... and slows a tiny bit each year."
+    },
+    {
+     "say": "That lost spin energy makes the whole nebula glow.",
+     "reveal": true
+    }
+   ],
+   "hold": 0.6
+  },
+  {
+   "id": "trap",
+   "kind": "trap",
+   "sentences": [
+    {
+     "say": "Exam trap!"
+    },
+    {
+     "say": "A pulsar does not pulse. The star is not blinking... it is turning."
+    },
+    {
+     "say": "We see a flash only when a beam sweeps Earth, and most pulsars never point our way."
+    }
+   ],
+   "hold": 0.5
+  },
+  {
+   "id": "end",
+   "kind": "summary",
+   "minDur": 5.5,
+   "sentences": [
+    {
+     "say": "A pulsar is a city sized neutron star spinning like a lighthouse, and its clock-like ticks reveal how tiny and dense it is.",
+     "sub": "A pulsar is a city-sized neutron star spinning like a lighthouse; its ticks reveal how tiny and dense it is."
+    }
+   ],
+   "cues": [
+    {
+     "at": "0e",
+     "sfx": "chime"
+    }
+   ]
+  }
+ ]
+}

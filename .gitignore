@@ -1,0 +1,9 @@
+eng/node_modules/
+eng/models/
+videos/*/build/
+videos/*/out/
+videos/*/timing.json
+logs_*.txt
+queue.log
+queue.txt
+done.txt

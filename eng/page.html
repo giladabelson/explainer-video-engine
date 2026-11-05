@@ -1,0 +1,50 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/eng/node_modules/katex/dist/katex.min.css">
+<link rel="stylesheet" href="/eng/stage.css">
+<script src="/eng/node_modules/katex/dist/katex.min.js"></script>
+<script type="importmap">{"imports":{"three":"/eng/node_modules/three/build/three.module.js","three/addons/":"/eng/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<div id="stage">
+  <div id="bg"></div>
+  <canvas id="gl" width="1920" height="1080"></canvas>
+  <div id="labels"></div>
+  <div id="paper"></div>
+  <div id="cards"></div>
+  <div id="sub"></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import * as lib from '/eng/lib.js';
+const qs = new URLSearchParams(location.search);
+const name = qs.get('v');
+window.__err = null;
+window.addEventListener('error', e => { window.__err = String(e.message || e); });
+try {
+  const tj = await (await fetch(`/videos/${name}/timing.json`, { cache: 'no-store' })).json();
+  const mod = await import(`/videos/${name}/scene.js?ts=${Date.now()}`);
+  const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(1); renderer.setSize(lib.W, lib.H, false);
+  renderer.setClearColor(0x060b1b, 1);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.background = lib.spaceBackground();
+  const camera = new THREE.PerspectiveCamera(40, lib.W / lib.H, 0.05, 500);
+  lib.initOverlay(document);
+  lib.initSubtitles(tj);
+  const ctx = { THREE, lib, renderer, scene, camera, tj, timing: new lib.Timing(tj), W: lib.W, H: lib.H, bg: document.getElementById('bg') };
+  if (mod.setup) await mod.setup(ctx);
+  await document.fonts.ready;
+  window.__duration = tj.duration;
+  window.renderAt = async (t) => {
+    mod.render(t, ctx);
+    camera.updateMatrixWorld();
+    renderer.render(scene, camera);
+    lib.updateOverlay(t, camera);
+    if (mod.after) mod.after(t, ctx);
+    return true;
+  };
+  window.__ready = true;
+} catch (e) { window.__err = String(e && e.stack || e); }
+</script>
+</body></html>

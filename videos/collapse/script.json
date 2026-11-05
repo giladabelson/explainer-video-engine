@@ -1,0 +1,171 @@
+{
+ "title": "One second to build a neutron star",
+ "kicker": "Astronomy \u00b7 Unit 2 \u00b7 Chapter 5",
+ "padRoot": 55,
+ "beats": [
+  {
+   "id": "hook",
+   "kind": "hook",
+   "sentences": [
+    {
+     "say": "Deep inside a giant star sits an iron ball... as wide as the Earth."
+    },
+    {
+     "say": "It holds more mass than the Sun."
+    },
+    {
+     "say": "In one second, it will shrink to the size of a city."
+    }
+   ],
+   "cues": [
+    {
+     "at": "2+0.3",
+     "sfx": "pulse"
+    }
+   ]
+  },
+  {
+   "id": "push",
+   "kind": "picture",
+   "sentences": [
+    {
+     "say": "What holds it up? Electrons."
+    },
+    {
+     "say": "They refuse to be squeezed, so they push back."
+    },
+    {
+     "say": "But past one point four suns, the electrons lose."
+    },
+    {
+     "say": "Gravity wins."
+    }
+   ],
+   "cues": [
+    {
+     "at": "3-0.1",
+     "sfx": "sting"
+    }
+   ]
+  },
+  {
+   "id": "fall",
+   "kind": "picture",
+   "sentences": [
+    {
+     "say": "The core falls... from ten thousand kilometers to ten."
+    },
+    {
+     "say": "Electrons merge with protons, making neutrons and a flood of neutrinos."
+    },
+    {
+     "say": "The core is now as dense as a nucleus."
+    },
+    {
+     "say": "One sugar cube weighs as much as all humanity."
+    }
+   ],
+   "cues": [
+    {
+     "at": "2e",
+     "sfx": "tick"
+    }
+   ]
+  },
+  {
+   "id": "spin",
+   "kind": "why",
+   "sentences": [
+    {
+     "say": "And as it shrinks, it spins up... like an ice skater pulling in her arms."
+    },
+    {
+     "say": "Spin cannot vanish, so a smaller core turns faster."
+    },
+    {
+     "say": "Shrink it a thousand fold, and the spin grows a million fold."
+    },
+    {
+     "say": "A core turning once an hour ends up making hundreds of turns a second."
+    }
+   ],
+   "cues": [
+    {
+     "at": "2+0.2",
+     "sfx": "chime"
+    }
+   ]
+  },
+  {
+   "id": "bounce",
+   "kind": "result",
+   "sentences": [
+    {
+     "say": "The outer layers slam into the stiff neutron core... and bounce."
+    },
+    {
+     "say": "A shock wave and a flood of neutrinos tear the star apart."
+    },
+    {
+     "say": "That is a supernova, as bright as a whole galaxy."
+    },
+    {
+     "say": "A neutron star stays behind... ten kilometers wide, one point four suns."
+    },
+    {
+     "say": "Heavier than two or three suns? Even neutrons give up."
+    },
+    {
+     "say": "It becomes a black hole."
+    }
+   ],
+   "cues": [
+    {
+     "at": "0e",
+     "sfx": "sting"
+    },
+    {
+     "at": "3e",
+     "sfx": "chime"
+    }
+   ]
+  },
+  {
+   "id": "trap",
+   "kind": "trap",
+   "sentences": [
+    {
+     "say": "Exam trap!"
+    },
+    {
+     "say": "Not every supernova is a collapse."
+    },
+    {
+     "say": "Type one A is a white dwarf fed by a companion... with no hydrogen lines.",
+     "sub": "Type Ia is a white dwarf fed by a companion, with no hydrogen lines."
+    },
+    {
+     "say": "Type two shows hydrogen. That one is the collapse.",
+     "sub": "Type II shows hydrogen. That one is the collapse."
+    }
+   ],
+   "hold": 0.6
+  },
+  {
+   "id": "end",
+   "kind": "summary",
+   "minDur": 5.5,
+   "sentences": [
+    {
+     "say": "When electrons give up, the core falls to the size of a city... and the star explodes."
+    }
+   ],
+   "cues": [
+    {
+     "at": "0e",
+     "sfx": "chime"
+    }
+   ]
+  }
+ ]
+}

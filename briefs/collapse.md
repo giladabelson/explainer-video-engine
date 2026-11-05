@@ -1,0 +1,13 @@
+# collapse: "One second to build a neutron star" (Unit 2, chapter 5, part p5a) ~105 s
+Kicker: "Astronomy · Unit 2 · Chapter 5". Supports HW Q1 (heavy star end) and Q2 (what happens above the Chandrasekhar mass), without answering them as text.
+HOMEWORK NUMBERS FORBIDDEN: 20 solar masses, 30 solar masses as a computed example, 120 MHz, 100 kg, 10 solar masses, 20 and 5 km/s, ten years.
+
+Beats:
+1 hook: an iron ball about the size of Earth, in the heart of a giant star, holding more mass than the Sun. In less than a second it will be the size of a city.
+2 picture "push": what held it: electron pressure (electrons refusing to be squeezed, degeneracy). When the core passes about 1.4 solar masses (Chandrasekhar), electrons cannot hold it. Gravity wins.
+3 picture "fall": collapse: radius from ~10^4 km to ~10 km. Electrons are squeezed into protons -> neutrons + a flood of neutrinos. Density becomes that of an atomic nucleus: a sugar cube weighs about as much as all of humanity (~10^14-10^15 g/cm^3; a sugar cube ~1 cm^3 -> ~10^9 tonnes... humanity ~ 8e9 people * 60 kg ~ 5e8 tonnes: same order. OK to say "about as much as every human on Earth").
+4 why "spin": angular momentum conservation: like an ice skater pulling in her arms. M R^2 ω constant -> period scales like R^2. Shrink 1000x -> spins a million times faster: a core turning once an hour ends up turning several hundred times a second (3600 s / 10^6 = 3.6 ms ≈ 280 turns/s). Formula card: P_{\text{after}} = P_{\text{before}}\left(\frac{R_{\text{after}}}{R_{\text{before}}}\right)^2 . Note on screen: "assumed: core turns once an hour".
+5 result "bounce": infalling layers hit the stiff neutron core and bounce; shock wave + neutrinos blow the star apart: supernova, as bright as a whole galaxy for weeks (~10^9-10^10 L_sun). Left behind: neutron star ~10 km, about 1.4 solar masses. If the remnant is heavier than about 2-3 solar masses, even neutrons cannot hold: black hole.
+6 trap: "Type Ia is not a collapsing giant." right: \text{Type Ia: white dwarf in a binary, no hydrogen lines}; wrong: \text{Type Ia = core collapse of a massive star}. why: "Ia has no hydrogen lines: it is a white dwarf fed by a companion past 1.4 solar masses. Type II shows hydrogen." (Keep panel tex short, maybe use \text{} lines; panels are 640px wide, font 58px: keep tex <= ~22 chars per line, use \begin{gathered}..\\..\end{gathered} for two lines).
+7 summary: "When electrons give up, the core falls to the size of a city... and the star explodes." bigText.
+Physics notes: neutron star R ~10-12 km, density ~ 6.6e14 g/cm^3 for 1.4 Msun in 10 km. 2GM/Rc^2 ≈ 0.41 at 10 km. Neutrinos carry ~99% of the energy (~3e53 erg); visible ~1e51. Do not show wrong-direction arrows.
