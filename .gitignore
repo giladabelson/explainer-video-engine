@@ -7,3 +7,9 @@ logs_*.txt
 queue.log
 queue.txt
 done.txt
+
+.env
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
