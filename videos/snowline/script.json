@@ -1,0 +1,138 @@
+{
+ "title": "Why rocks inside and giants outside",
+ "kicker": "Astronomy \u00b7 Unit 3 \u00b7 Chapter 8",
+ "padRoot": 55,
+ "beats": [
+  {
+   "id": "hook",
+   "kind": "hook",
+   "sentences": [
+    {
+     "say": "Look at our solar system... small rocky planets huddle close to the Sun."
+    },
+    {
+     "say": "And the giants stay far away."
+    },
+    {
+     "say": "Is that a coincidence?",
+     "reveal": true
+    }
+   ],
+   "cues": [
+    {
+     "at": "2e",
+     "sfx": "chime"
+    }
+   ]
+  },
+  {
+   "id": "spin",
+   "kind": "picture",
+   "sentences": [
+    {
+     "say": "It all began as a slowly turning cloud of gas and dust."
+    },
+    {
+     "say": "Gravity pulled it inward... and as it shrank, it spun faster."
+    },
+    {
+     "say": "Just like a skater pulling in her arms."
+    },
+    {
+     "say": "The spin cannot vanish, so the cloud flattened into a disk around the newborn star."
+    }
+   ]
+  },
+  {
+   "id": "grow",
+   "kind": "picture",
+   "sentences": [
+    {
+     "say": "In that disk, dust grains stick together into pebbles."
+    },
+    {
+     "say": "Pebbles pile up into lumps kilometers wide... and the lumps crash together into planets."
+    }
+   ]
+  },
+  {
+   "id": "why",
+   "kind": "why",
+   "sentences": [
+    {
+     "say": "So what decides which planet forms where?"
+    },
+    {
+     "say": "Temperature. Close to the star the disk is hot... far away it is cold."
+    },
+    {
+     "say": "Past a certain distance, water freezes into ice.",
+     "reveal": true
+    },
+    {
+     "say": "That edge is the snow line... about three Earth distances from the young Sun."
+    }
+   ],
+   "cues": [
+    {
+     "at": "2+0.3",
+     "sfx": "chime"
+    }
+   ]
+  },
+  {
+   "id": "result",
+   "kind": "result",
+   "sentences": [
+    {
+     "say": "Inside the snow line, only rock and metal can be solid... so the planets stay small and rocky."
+    },
+    {
+     "say": "Outside, ice adds a huge amount of solid material."
+    },
+    {
+     "say": "Cores grow big and fast... and grab hydrogen gas from the disk."
+    },
+    {
+     "say": "Gas giants!",
+     "reveal": true
+    }
+   ],
+   "cues": [
+    {
+     "at": "3",
+     "sfx": "chime"
+    }
+   ]
+  },
+  {
+   "id": "hot",
+   "kind": "twist",
+   "sentences": [
+    {
+     "say": "But wait... many giants are found very close to their stars."
+    },
+    {
+     "say": "They formed far out, then migrated inward through the disk."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "kind": "summary",
+   "minDur": 6.5,
+   "sentences": [
+    {
+     "say": "Temperature sorts the disk... rock where it is hot, ice and giants where it is cold, and migration can shuffle the order later.",
+     "sub": "Rock where it is hot, ice and giants where it is cold. Migration can shuffle the order."
+    }
+   ],
+   "cues": [
+    {
+     "at": "0e",
+     "sfx": "chime"
+    }
+   ]
+  }
+ ]
+}
