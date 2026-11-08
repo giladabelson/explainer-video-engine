@@ -1,0 +1,150 @@
+{
+ "title": "A star as a magnifying glass",
+ "kicker": "Astronomy · Unit 3 · Chapter 6",
+ "padRoot": 55,
+ "beats": [
+  {
+   "id": "hook",
+   "kind": "hook",
+   "sentences": [
+    {
+     "say": "May, nineteen nineteen. A total eclipse hides the Sun.",
+     "sub": "May 1919: a total eclipse hides the Sun."
+    },
+    {
+     "say": "Do the stars right beside it move?"
+    }
+   ],
+   "hold": 1.0
+  },
+  {
+   "id": "eddington",
+   "kind": "history",
+   "sentences": [
+    {
+     "say": "Eddington's expeditions went to Principe and to Sobral."
+    },
+    {
+     "say": "Einstein predicted one point seven five arcseconds at the Sun's edge... twice the Newtonian guess.",
+     "sub": "Einstein predicted 1.75 arcseconds at the Sun's edge: twice the Newtonian guess."
+    },
+    {
+     "say": "The photographs sided with Einstein."
+    }
+   ]
+  },
+  {
+   "id": "bend",
+   "kind": "picture",
+   "sentences": [
+    {
+     "say": "A ray passing a mass is pulled off course... the closer it passes, the more it bends."
+    },
+    {
+     "say": "The real bending is twice Newton's guess."
+    }
+   ],
+   "hold": 0.6
+  },
+  {
+   "id": "ring",
+   "kind": "picture",
+   "sentences": [
+    {
+     "say": "Line up a distant star, a lens, and us."
+    },
+    {
+     "say": "Light comes around every side... so we see a ring."
+    },
+    {
+     "say": "Its size is the Einstein radius."
+    },
+    {
+     "say": "For a star in our galaxy, that is about a milliarcsecond.",
+     "sub": "For a star in our galaxy: about 1 milliarcsecond."
+    },
+    {
+     "say": "Too small to see... the images merge into one point."
+    }
+   ],
+   "hold": 0.0
+  },
+  {
+   "id": "why",
+   "kind": "why",
+   "sentences": [
+    {
+     "say": "A lens does more than shift the image."
+    },
+    {
+     "say": "It keeps each patch equally bright... but stretches the image across a bigger area."
+    },
+    {
+     "say": "Same brightness per area, bigger area... more light."
+    },
+    {
+     "say": "How much more depends only on u, the separation in Einstein radii."
+    },
+    {
+     "say": "At one radius, the star looks about thirty four percent brighter.",
+     "sub": "At u = 1, the star looks about 34 percent brighter."
+    }
+   ]
+  },
+  {
+   "id": "curve",
+   "kind": "result",
+   "sentences": [
+    {
+     "say": "Stars drift, so u keeps changing."
+    },
+    {
+     "say": "The star brightens and fades in a smooth, symmetric bump... lasting weeks, in every color."
+    },
+    {
+     "say": "A closer pass, a taller peak."
+    }
+   ],
+   "cues": [
+    {
+     "at": "1e",
+     "sfx": "chime"
+    }
+   ],
+   "hold": 0.9
+  },
+  {
+   "id": "trap",
+   "kind": "trap",
+   "sentences": [
+    {
+     "say": "Exam trap!"
+    },
+    {
+     "say": "Light bends twice as much as Newton says."
+    },
+    {
+     "say": "Half comes from curved space itself, which Newton's picture leaves out."
+    }
+   ],
+   "hold": 0.0
+  },
+  {
+   "id": "end",
+   "kind": "summary",
+   "minDur": 6.0,
+   "sentences": [
+    {
+     "say": "Any star can be a lens... when another passes behind it, we see a brief, symmetric brightening, and never see the lens.",
+     "sub": "Any star can be a lens: a star passing behind it brightens briefly and symmetrically."
+    }
+   ],
+   "cues": [
+    {
+     "at": "0e",
+     "sfx": "chime"
+    }
+   ]
+  }
+ ]
+}
