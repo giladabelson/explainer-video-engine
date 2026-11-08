@@ -1,0 +1,13 @@
+# lensing: "A star as a magnifying glass" (Unit 3, chapter 6, part p6a) ~110 s
+Kicker: "Astronomy · Unit 3 · Chapter 6". HOMEWORK 2 asks the student to write a program for the microlensing light curve and asks how a planet around the lens changes it: do NOT show a planet, a second bump, or any code. Do not give program parameters. Never use other HW3 numbers.
+
+Beats:
+1 hook: May 1919, a total solar eclipse. Astronomers photograph stars right next to the darkened Sun. Did they move? 
+2 history (paper card): Eddington's expedition (Principe and Sobral). Einstein predicted 1.75 arcseconds at the Sun's edge, twice what a Newtonian calculation gives. The measurement agreed with Einstein; newspapers: "Lights all askew in the heavens" (NYT, Nov 1919). (sub with digits.)
+3 picture "light bends": a ray passing a mass at distance b is bent by an angle; closer passes bend more. Formula card: \alpha = \frac{4GM}{c^2 b} . Say: twice the Newtonian guess.
+4 picture "Einstein ring": if source, lens and observer line up perfectly, light comes around every side: a ring. Its angular size is the Einstein radius. Formula card: \theta_E = \sqrt{\frac{4GM}{c^2}\,\frac{D_{LS}}{D_{OL} D_{OS}}} . For a star lens in our galaxy: about a milliarcsecond, far too small to resolve: we see two images merged into one point.
+5 why "brighter, not just shifted": the lens cannot change the surface brightness, but it stretches the image to a bigger area. Bigger area with the same brightness per area means more light. Magnification depends only on u, the separation in units of the Einstein radius. Formula card: A(u) = \frac{u^2+2}{u\sqrt{u^2+4}} . At u = 1: about thirty-four percent brighter.
+6 result "light curve": stars move, so u changes in time: the background star brightens and fades in a smooth, symmetric bump lasting weeks, the same in every color. Visual: sky view with the source passing the lens, two images, and a growing light curve below; closer pass = taller peak.
+7 trap: "Gravity bends light twice as much as Newton predicts." right: \alpha = \frac{4GM}{c^2 b}; wrong: \alpha = \frac{2GM}{c^2 b}; why: "Half comes from the bending of space itself, which Newton's picture leaves out."
+8 summary: "Any star can act as a lens... when another star passes behind it, we see a brief, symmetric brightening, without ever seeing the lens itself."
+Physics notes (verified): Sun deflection 4GM/(c^2 R_sun) = 4*6.674e-8*1.989e33/(8.988e20*6.957e10) = 8.49e-6 rad = 1.75". A(1)=3/sqrt5=1.342. theta_E for 0.5 Msun lens at 4 kpc, source 8 kpc: ~0.7 mas. Colors: orange = lens/source objects (mass), teal = what we measure (brightness, observed angle), purple = geometry (b, distances, angles).

@@ -1,0 +1,176 @@
+{
+ "title": "Finding a planet you cannot see",
+ "kicker": "Astronomy · Unit 3 · Chapter 5",
+ "padRoot": 55,
+ "beats": [
+  {
+   "id": "hook",
+   "kind": "hook",
+   "sentences": [
+    {
+     "say": "A planet is a billion fold fainter than its star... lost in the glare.",
+     "sub": "A planet is about $10^9$ times fainter than its star."
+    },
+    {
+     "say": "Yet we know thousands of them."
+    },
+    {
+     "say": "How?",
+     "reveal": true
+    }
+   ],
+   "cues": [
+    {
+     "at": "1.4s",
+     "sfx": "pulse"
+    }
+   ]
+  },
+  {
+   "id": "mayor",
+   "kind": "history",
+   "sentences": [
+    {
+     "say": "Nineteen ninety five: Mayor and Queloz find a planet around the star fifty one Pegasi.",
+     "sub": "1995: Mayor and Queloz find 51 Pegasi b.",
+     "tts": "Nineteen ninety five: Mayor and Queloz find a planet around the star fifty one Peg uh sigh."
+    },
+    {
+     "say": "As big as Jupiter... but it circles in four days, closer than Mercury."
+    },
+    {
+     "say": "They won the Nobel prize in twenty nineteen.",
+     "sub": "Nobel prize 2019."
+    }
+   ]
+  },
+  {
+   "id": "wobble",
+   "kind": "picture",
+   "sentences": [
+    {
+     "say": "A star does not sit still. The planet tugs it, and both circle their common center of mass."
+    },
+    {
+     "say": "The heavy star only moves in a tiny circle."
+    },
+    {
+     "say": "From Earth, it moves toward us... then away.",
+     "reveal": true
+    },
+    {
+     "say": "Its spectral lines slide blue... then red. That is the Doppler effect."
+    }
+   ],
+   "cues": [
+    {
+     "at": "2+0.3",
+     "sfx": "tick"
+    },
+    {
+     "at": "3+0.2",
+     "sfx": "tick"
+    }
+   ]
+  },
+  {
+   "id": "why",
+   "kind": "why",
+   "sentences": [
+    {
+     "say": "The star's momentum matches the planet's... so a heavier planet makes a bigger wobble."
+    },
+    {
+     "say": "Add Kepler's law, and the wobble gives the planet's mass."
+    },
+    {
+     "say": "Jupiter makes the Sun wobble at about twelve meters per second.",
+     "sub": "Jupiter: the Sun wobbles at about 12 m/s."
+    },
+    {
+     "say": "Earth, at only nine centimeters per second.",
+     "sub": "Earth: only 9 cm/s."
+    }
+   ],
+   "cues": [
+    {
+     "at": "1e",
+     "sfx": "chime"
+    }
+   ]
+  },
+  {
+   "id": "transit",
+   "kind": "picture",
+   "sentences": [
+    {
+     "say": "If the orbit is edge on, the planet crosses its star... and blocks a little light.",
+     "sub": "Edge-on orbit: the planet crosses the star and blocks a little light."
+    },
+    {
+     "say": "The dip is just the ratio of the two areas."
+    },
+    {
+     "say": "Jupiter hides about one percent.",
+     "sub": "Jupiter: about 1 %."
+    },
+    {
+     "say": "Earth, less than one part in ten thousand.",
+     "sub": "Earth: less than $10^{-4}$."
+    }
+   ],
+   "cues": [
+    {
+     "at": "1e",
+     "sfx": "chime"
+    }
+   ]
+  },
+  {
+   "id": "together",
+   "kind": "result",
+   "sentences": [
+    {
+     "say": "The wobble gives the mass... the transit gives the size."
+    },
+    {
+     "say": "Mass and size give the density... so, rock or gas?",
+     "reveal": true
+    }
+   ],
+   "hold": 0.6
+  },
+  {
+   "id": "trap",
+   "kind": "trap",
+   "sentences": [
+    {
+     "say": "Exam trap!"
+    },
+    {
+     "say": "The wobble alone gives only a minimum mass."
+    },
+    {
+     "say": "We see only the motion along our line of sight. A tilted orbit hides the rest."
+    }
+   ],
+   "hold": 0.8
+  },
+  {
+   "id": "end",
+   "kind": "summary",
+   "minDur": 6.0,
+   "sentences": [
+    {
+     "say": "We find planets by what they do to their star... the wobble weighs them, the shadow measures them."
+    }
+   ],
+   "cues": [
+    {
+     "at": "0e",
+     "sfx": "chime"
+    }
+   ]
+  }
+ ]
+}

@@ -1,8 +1,8 @@
-# Video contract (astronomy unit 2)
+# Video contract (astronomy units 2-3)
 
-Engine: /home/claude/video/eng (read eng/README.md fully: script.json schema, lib.js API, checks).
+Engine: /home/claude/explainer-video-engine/eng (read eng/README.md fully: script.json schema, lib.js API, checks).
 Reference example: videos/rocket/script.json + scene.js (approved style; copy its structure).
-Your video: videos/<name>/script.json + videos/<name>/scene.js. Run from /home/claude/video:
+Your video: videos/<name>/script.json + videos/<name>/scene.js. Run from /home/claude/explainer-video-engine:
   python3 eng/tts.py videos/<name> --lint-only
   bash eng/make.sh <name> --stills t1,t2,...      (tts + PNG stills; NEVER run the full render)
 

@@ -1,0 +1,150 @@
+{
+ "title": "When does a cloud become stars?",
+ "kicker": "Astronomy · Unit 3 · Chapter 1",
+ "padRoot": 55,
+ "beats": [
+  {
+   "id": "hook",
+   "kind": "hook",
+   "sentences": [
+    {
+     "say": "Out in space, clouds of cold gas and dust hide the stars behind them."
+    },
+    {
+     "say": "Inside them, stars are being born right now."
+    },
+    {
+     "say": "But why doesn't every cloud collapse?",
+     "reveal": true
+    }
+   ],
+   "cues": [
+    {
+     "at": "2e",
+     "sfx": "pulse"
+    }
+   ]
+  },
+  {
+   "id": "tug",
+   "kind": "picture",
+   "sentences": [
+    {
+     "say": "A tug of war!"
+    },
+    {
+     "say": "Gravity pulls every gas particle inward... more mass, or less size, means a stronger pull."
+    },
+    {
+     "say": "But the gas has a temperature... its particles jiggle, and push outward."
+    },
+    {
+     "say": "A small cloud puffs apart. A big one shrinks.",
+     "reveal": true
+    }
+   ]
+  },
+  {
+   "id": "why",
+   "kind": "why",
+   "sentences": [
+    {
+     "say": "Shrink the cloud by one thin step... and compare two energies."
+    },
+    {
+     "say": "The energy gravity releases, against the energy the heat demands."
+    },
+    {
+     "say": "For a given mass and temperature, there is a minimum density... above it, gravity wins.",
+     "reveal": true
+    }
+   ],
+   "hold": 2.0,
+   "cues": [
+    {
+     "at": "2+0.2",
+     "sfx": "chime"
+    }
+   ]
+  },
+  {
+   "id": "result",
+   "kind": "result",
+   "sentences": [
+    {
+     "say": "Take a cloud of a thousand suns, at twenty kelvin, made of hydrogen."
+    },
+    {
+     "say": "The minimum is tiny... about one molecule in every cubic centimeter.",
+     "reveal": true
+    },
+    {
+     "say": "Real clouds are far denser.",
+     "sub": "Real clouds are far denser: 100 to 10,000 molecules per cm³."
+    },
+    {
+     "say": "So they should collapse... and fast. In just a few million years."
+    }
+   ],
+   "cues": [
+    {
+     "at": "1e",
+     "sfx": "chime"
+    }
+   ]
+  },
+  {
+   "id": "twist",
+   "kind": "twist",
+   "sentences": [
+    {
+     "say": "Yet real clouds live much longer."
+    },
+    {
+     "say": "Turbulence, magnetic fields and spin hold them up."
+    },
+    {
+     "say": "Once collapse starts, the density climbs, so the minimum mass falls."
+    },
+    {
+     "say": "The cloud breaks into many clumps... which is why stars are born in clusters."
+    }
+   ]
+  },
+  {
+   "id": "trap",
+   "kind": "trap",
+   "sentences": [
+    {
+     "say": "Exam trap!"
+    },
+    {
+     "say": "A heavier cloud needs more density to collapse, right?"
+    },
+    {
+     "say": "Wrong... it needs less."
+    },
+    {
+     "say": "More mass means more gravity, so the threshold density falls fast as the mass grows."
+    }
+   ],
+   "hold": 0.6
+  },
+  {
+   "id": "end",
+   "kind": "summary",
+   "minDur": 5.0,
+   "sentences": [
+    {
+     "say": "Cold, massive clouds let gravity beat heat... and break into a whole cluster of stars."
+    }
+   ],
+   "cues": [
+    {
+     "at": "0e",
+     "sfx": "chime"
+    }
+   ]
+  }
+ ]
+}
