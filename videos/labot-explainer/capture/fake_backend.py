@@ -62,6 +62,17 @@ USAGE = [
     {"id": "u3", "item_id": "eq_9", "item_name": "IPA, HPLC grade (1 L)", "amount": 1, "unit": "bottle", "person": "Itai Levy", "experiment": "f-2f connector cleaning", "qty_after": 1, "status_after": "available", "kind": "consume", "due_at": None, "timestamp": _now - 86400 * 2},
 ]
 
+# Source preview (chip click -> GET /ingest/documents/{id}/signed -> new tab with the original file).
+# Production returns a presigned URL to the uploaded blob, served inline as text/markdown; charset=utf-8
+# (storage/base.py serve_content_type). Here the "blob" is the same seed file the demo loader uploaded,
+# mapped document_id -> filename from the recorded citations.
+import os as _os
+DOCS = {}
+for _a in answers:
+    for _c in _a.get("citations") or []:
+        _f = _os.path.join(SEED, "docs", _c.get("source_filename") or "")
+        if _c.get("document_id") and _os.path.isfile(_f): DOCS[_c["document_id"]] = _c["source_filename"]
+
 ENTRIES = sorted((entry(e) for e in journal), key=lambda x: x["created_at"], reverse=True)
 if __import__("os").environ.get("EN_ONLY") == "1":   # English-only feed for an English video (subset of the same real entries)
     ENTRIES = [e for e in ENTRIES if not re.search("[\u0590-\u05FF]", e["text"])]
@@ -101,6 +112,16 @@ class H(BaseHTTPRequestHandler):
                 self.wfile.write(f"data: {json.dumps({'type': 'token', 'payload': ''.join(words[i:i+6])}, ensure_ascii=False)}\n\n".encode()); self.wfile.flush(); time.sleep(0.01)
             self.wfile.write(f"data: {json.dumps({'type': 'citations', 'payload': a.get('citations') or []}, ensure_ascii=False)}\n\n".encode())
             self.wfile.write(b'data: {"type": "done", "payload": null}\n\n'); self.wfile.flush(); return
+        m = re.fullmatch(r"/ingest/documents/([0-9a-f]{16})/signed", p)
+        if m and m.group(1) in DOCS:
+            return self.send_json({"url": f"http://localhost:{PORT}/blob/{m.group(1)}", "filename": DOCS[m.group(1)],
+                                   "content_type": "text/markdown; charset=utf-8"})
+        m = re.fullmatch(r"/blob/([0-9a-f]{16})", p)
+        if m and m.group(1) in DOCS:
+            b = open(_os.path.join(SEED, "docs", DOCS[m.group(1)]), "rb").read()
+            self.send_response(200); self.send_header("content-type", "text/markdown; charset=utf-8")
+            self.send_header("content-disposition", f'inline; filename="{DOCS[m.group(1)]}"')
+            self.send_header("content-length", len(b)); self.end_headers(); self.wfile.write(b); return
         if p == "/equipment/inventory": return self.send_json({"version": 1, "items": EQUIP, "counter": len(EQUIP)})
         if p == "/equipment/usage-log": return self.send_json(USAGE)
         if p == "/equipment/usage-stats": return self.send_json({"total_events": len(USAGE), "by_person": [], "by_item": []})

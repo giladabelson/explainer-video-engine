@@ -57,5 +57,108 @@ const secret = fs.readFileSync('.env.development', 'utf8').match(/^COOKIE_PASSWO
     const chip = page.locator('[class*="citation"] button, [class*="chip"]').nth(1);
     await chip.scrollIntoViewIfNeeded(); await chip.hover();
   });
+
+  // ---- added 2026-11-09: more questions + DOM coordinates for zoom/highlight ----
+  // locate(): normalized (0-1, viewport) rects of exact text substrings via DOM Range.
+  const COORDS = {};
+  const locate = async (name, needles) => {
+    const r = await page.evaluate((needles) => {
+      const W = innerWidth, H = innerHeight, out = {};
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const nodes = []; let n; while ((n = walker.nextNode())) nodes.push(n);
+      for (const nd of needles) {
+        const [label, text, scope] = nd; let hit = null;
+        for (const t of nodes) {
+          if (scope && !t.parentElement.closest(scope)) continue;
+          const i = t.textContent.indexOf(text); if (i < 0) continue;
+          const rg = document.createRange(); rg.setStart(t, i); rg.setEnd(t, i + text.length);
+          const rs = [...rg.getClientRects()].filter(x => x.width > 0 && x.height > 0);
+          if (!rs.length) continue;
+          const vis = rs.filter(x => x.bottom > 0 && x.top < H && x.right > 0 && x.left < W);
+          if (!vis.length) { hit = hit || { offscreen: true }; continue; }
+          const x0 = Math.min(...vis.map(x => x.left)), y0 = Math.min(...vis.map(x => x.top)),
+                x1 = Math.max(...vis.map(x => x.right)), y1 = Math.max(...vis.map(x => x.bottom));
+          const f = v => Math.round(v * 1000) / 1000;
+          hit = { x: f(x0 / W), y: f(y0 / H), w: f((x1 - x0) / W), h: f((y1 - y0) / H), lines: vis.length }; break;
+        }
+        out[label] = hit;
+      }
+      return out;
+    }, needles);
+    COORDS[name] = { ...(COORDS[name] || {}), ...r };
+    console.log('coords', name, JSON.stringify(r));
+  };
+  const rectOf = async (name, label, loc) => {
+    const b = await loc.boundingBox(); if (!b) return;
+    const f = v => Math.round(v * 1000) / 1000;
+    COORDS[name] = { ...(COORDS[name] || {}), [label]: { x: f(b.x / 1600), y: f(b.y / 1000), w: f(b.width / 1600), h: f(b.height / 1000) } };
+    console.log('coords', name, label, JSON.stringify(COORDS[name][label]));
+  };
+  const scrollChat = async (text, block = 'start', offset = 0) => page.evaluate(([text, block, offset]) => {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) if (n.textContent.includes(text)) {
+      n.parentElement.scrollIntoView({ block });
+      if (offset) { let e = n.parentElement; while (e && !(e.scrollHeight > e.clientHeight + 50 && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement; if (e) e.scrollTop += offset; }
+      return true; }
+    return false;
+  }, [text, block, offset]);
+  const toTop = () => page.evaluate(() => document.querySelectorAll('*').forEach(e => {
+    if (e.scrollHeight > e.clientHeight + 50 && getComputedStyle(e).overflowY.match(/auto|scroll/)) e.scrollTop = 0; }));
+  const askQ = async (q, send) => {
+    await page.goto(BASE + '/chat', { waitUntil: 'networkidle' });
+    const box = page.locator('textarea').first(); await box.click(); await box.fill(q);
+    if (send) { await page.keyboard.press('Enter'); await page.waitForTimeout(4500); }
+  };
+  const CHIP = '[class*="citation"] button, [class*="chip"]';
+  const qset = (prefix, q, needles, chipNeedles, extra = []) => {
+    const list = [
+      [`${prefix}-typed`, async () => { await askQ(q, false); }, async n => { await locate(n, [['question', q]]); }],
+      [`${prefix}-top`, async () => { await askQ(q, true); await toTop(); }, async n => { await locate(n, needles); }],
+      ...extra.map(([suffix, fn, nd]) => [`${prefix}-${suffix}`, async () => { await askQ(q, true); await fn(); }, async n => { await locate(n, nd); }]),
+    ];
+    for (let i = 0; i < chipNeedles.length; i++) list.push([`${prefix}-source${i ? i + 1 : ''}`, async () => {
+      await askQ(q, true);
+      const chip = page.locator(CHIP).nth(i); await chip.scrollIntoViewIfNeeded(); await chip.hover();
+      await chip.evaluate(el => el.setAttribute('data-cap-hover', '1'));
+    }, async n => {
+      const chip = page.locator(CHIP).nth(i);
+      await rectOf(n, 'chip', chip); await rectOf(n, 'card', chip.locator('[role="tooltip"]'));
+      await locate(n, chipNeedles[i]);
+    }]);
+    return list;
+  };
+  const shotC = async (name, fn, after) => {
+    if (!ONLY.length || ONLY.includes(name)) { try { await fn(); await page.waitForTimeout(1200); await after(name);
+      await page.screenshot({ path: `${OUT}/${name}.png` }); console.log('saved', name); } catch (e) { console.log('FAILED', name, e.message.split('\n')[0]); }
+      const f = `${OUT}/coords.json`; let old = {}; try { old = JSON.parse(fs.readFileSync(f, 'utf8')); } catch {}
+      if (COORDS[name]) fs.writeFileSync(f, JSON.stringify({ ...old, [name]: COORDS[name] }, null, 1)); }
+  };
+  const TIP = '[data-cap-hover] [role="tooltip"]';
+  const ULE = 'What temperature should the ULE cavity be at?';
+  const COMB = 'Who knows how to fix the f_ceo lock of the comb, and what are the steps?';
+  const WEEK = 'סכם לי את השבוע האחרון במעבדה';
+  const shots = [
+    ...qset('ule', ULE, [['question', ULE], ['value_31_2', '31.2 °C'],
+        ['outdated_sop_sentence', 'It is critical to use this new value and not the one listed in the original Standard Operating Procedure (SOP), which is now outdated'],
+        ['setpoint_updated_line', 'The controller setpoint was updated to this new value on 31.10.2026']],
+      [[['card_filename', 'report_ule_zero_crossing_2026.md', TIP], ['card_snippet', 'Report: ULE zero-crossing re-measurement 2026', TIP]],
+       [['card_filename', 'report_ule_zero_crossing_2026.md', TIP], ['card_snippet_28_5_row', '| 28.5 | 28.501 | 0.0 (reference) | 41 |', TIP]],
+       [['card_filename', 'sop_ule_cavity_temperature_v1.md', TIP], ['card_snippet', 'SOP: ULE reference cavity temperature stabilization', TIP], ['card_snippet_date', 'Date: 14.05.2025', TIP]]],
+      [['evolution', async () => { await scrollChat('Evolution of the Setpoint'); },
+        [['heading', 'Evolution of the Setpoint'], ['march_2025_28_5', 'The initial'], ['value_28_5', '28.5 °C'], ['drift_41', '41 mHz/s'], ['new_31_2', '31.2 °C'], ['set_31_10', 'The cavity temperature controller was set to 31.2 °C on 31.10.2026']]]]),
+    ...qset('comb', COMB, [['question', COMB], ['noa_line', 'Noa Peretz'], ['itai_line', 'Itai Levy'],
+        ['qualified_heading', 'Qualified Personnel'], ['noa_detail', 'She wrote the standard operating procedure (SOP) and performed the fix in October 2026']],
+      [[['card_filename', 'meeting_notes_handover_2026-10-26.md', TIP], ['card_snippet', 'Handover meeting: Noa -> Itai', TIP]],
+       [['card_filename', 'sop_frequency_comb_daily_check.md', TIP], ['card_snippet', 'Do not touch the oscillator.', TIP]],
+       [['card_filename', 'onboarding_guide_new_students.md', TIP]],
+       [['card_filename', 'issue_report_comb_fceo_snr_day5.md', TIP], ['card_snippet_fix', 'Fix (25.10.2026, 07:30-08:45)', TIP]]],
+      [['steps', async () => { await scrollChat('Do not touch', 'center'); }, [['dont_touch', 'Do not touch']]]]),
+    ...qset('week-he', WEEK, [['question', WEEK], ['noa_departure', 'נועה פרץ'], ['ule_31_2', '31.2'], ['open_tasks_heading', 'משימות פתוחות']], []),
+  ];
+  for (const [name, fn, after] of shots) await shotC(name, fn, after);
+  // other real pages
+  for (const [name, url] of [['page-library', '/library'], ['page-lab-health', '/lab-health'], ['page-contradictions', '/librarian/contradictions'], ['page-email', '/email']])
+    await shotC(name, async () => { await page.goto(BASE + url, { waitUntil: 'networkidle' }); await page.waitForTimeout(2500); },
+      async n => { await locate(n, [['sop_28_5', '28.5'], ['report_31_2', '31.2'], ['ule', 'ULE']]); });
   await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });
