@@ -189,6 +189,55 @@ const secret = fs.readFileSync('.env.development', 'utf8').match(/^COOKIE_PASSWO
     async n => { await locate(n, [['ule_row_name', 'ULE reference cavity'], ['toptica_399_name', 'Toptica DL pro HP 399'], ['comb_name', 'Menlo FC1500 frequency comb'], ['location_lab_016', 'Lab 016'], ['location_lab_014', 'Lab 014']]);
       const row = page.locator('text=ULE reference cavity').first().locator('xpath=ancestor::tr[1]');
       if (await row.count()) await rectOf(n, 'ule_row', row); });
+  // ---- round 3: name finder (every visible person-name occurrence, normalized rects) ----
+  const NAMES = ['Daniel', 'Mizrahi', 'Yael', 'Ben-Ami', 'Omer', 'Katz', 'Noa', 'Peretz', 'Itai', 'Levy', 'Ronen', 'Sasson',
+    'Markus', 'Weber', 'Julia', 'Hartmann', 'daniel.mizrahi', 'yael', 'noa.', 'omer', 'itai', 'ronen',
+    'דניאל', 'מזרחי', 'יעל', 'בן-עמי', 'בן עמי', 'עומר', 'כץ', 'נועה', 'פרץ', 'איתי', 'לוי', 'רונן', 'ששון', 'מרקוס'];
+  const findNames = async (target, name) => {
+    const r = await target.evaluate((NAMES) => {
+      const W = innerWidth, H = innerHeight, f = v => Math.round(v * 1000) / 1000, out = [];
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+      while ((n = w.nextNode())) {
+        const t = n.textContent; const el = n.parentElement;
+        if (!el || el.closest('script,style,title')) continue;
+        const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.opacity === '0') continue;
+        for (const nm of NAMES) {
+          let i = -1;
+          while ((i = t.indexOf(nm, i + 1)) >= 0) {
+            // whole-word-ish for short Latin/Hebrew tokens
+            const pre = t[i - 1] || ' ', post = t[i + nm.length] || ' ';
+            if (/[A-Za-z֐-׿]/.test(pre) && !/^[ובלהמשכ]$/.test(pre)) continue;
+            if (/[A-Za-z֐-׿]/.test(post) && !nm.endsWith('.')) continue;
+            const rg = document.createRange(); rg.setStart(n, i); rg.setEnd(n, i + nm.length);
+            const rs = [...rg.getClientRects()].filter(x => x.width > 0 && x.bottom > 0 && x.top < H && x.right > 0 && x.left < W);
+            let hidden = false; for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e); if (c.opacity === '0' || c.visibility === 'hidden' || c.display === 'none') { hidden = true; break; } }
+            if (hidden) continue;
+            for (const x of rs) out.push({ name: nm, x: f(x.left / W), y: f(x.top / H), w: f(x.width / W), h: f(x.height / H), context: t.slice(Math.max(0, i - 25), i + nm.length + 25).replace(/\s+/g, ' ') });
+          }
+        }
+      }
+      // merge overlapping tokens (e.g. "Ben-Ami" inside a longer match) by rect
+      const seen = new Set(); return out.filter(o => { const k = `${o.x},${o.y},${o.w}`; if (seen.has(k)) return false; seen.add(k); return true; });
+    }, NAMES);
+    COORDS[name] = { ...(COORDS[name] || {}), person_names: r };
+    console.log('names', name, r.length, JSON.stringify(r.map(o => `${o.name}@${o.x},${o.y}`)));
+  };
+  const shotN = async (name, fn, after) => shotC(name, fn, async n => { if (after) await after(n); await findNames(page, n); });
+  const Q399 = 'מה עשינו בפעם הקודמת שהנעילה של ה-399 קפצה?';
+  await shotN('lock399-he-typed', async () => { await askQ(Q399, false); }, async n => { await rectOf(n, 'question_box', page.locator('textarea').first()); });
+  await shotN('lock399-he-top', async () => { await askQ(Q399, true); await toTop(); },
+    async n => { await locate(n, [['question_bubble', Q399, '[class*="user"], [class*="User"], [class*="bubble"], [class*="msg"]'], ['current_138', '138'], ['current_132', '132'], ['fix_date_27oct', '27 באוקטובר']]); });
+  const eqTab = async (label) => { await page.goto(BASE + '/equipment', { waitUntil: 'networkidle' }); await page.waitForTimeout(1200);
+    await page.getByRole('button', { name: label }).first().click(); await page.waitForTimeout(1500); };
+  await shotN('equipment-take', async () => { await eqTab('Take / Borrow'); }, async n => { await locate(n, [['tab_take', 'Take / Borrow']]); });
+  await shotN('equipment-history', async () => { await eqTab('History'); }, async n => { await locate(n, [['tab_history', 'History'], ['row_toptica', 'Toptica DL pro HP 399'], ['row_comb', 'Menlo FC1500 frequency comb'], ['row_ipa', 'IPA, HPLC grade (1 L)']]); });
+  await shotN('logs-shift-summary', async () => { await page.goto(BASE + '/logs', { waitUntil: 'networkidle' }); await page.waitForTimeout(1200);
+    await page.getByRole('button', { name: /Shift summary/ }).first().click(); await page.waitForTimeout(2000); },
+    async n => { const D = '[role="dialog"]'; await locate(n, [['modal_title', 'Shift summary', D], ['coverage_head', 'Coverage · last 30 days', D], ['need_summary_line', 'days with entries still need a summary', D], ['generate_button', 'Generate draft', D], ['approve_button', 'Approve and save', D]]);
+      await rectOf(n, 'dialog', page.locator(D).first()); await rectOf(n, 'coverage_grid', page.locator('[class*="coverageGrid"]').first()); });
+  await shotN('home-dashboard', async () => { await page.goto(BASE + '/', { waitUntil: 'networkidle' }); await page.waitForTimeout(3000); }, null);
+  await shotN('protocols', async () => { await page.goto(BASE + '/protocols', { waitUntil: 'networkidle' }); await page.waitForTimeout(2500); }, null);
+  await shotN('email-import', async () => { await page.goto(BASE + '/email', { waitUntil: 'networkidle' }); await page.waitForTimeout(2500); }, null);
   // other real pages
   for (const [name, url] of [['page-library', '/library'], ['page-lab-health', '/lab-health'], ['page-contradictions', '/librarian/contradictions'], ['page-email', '/email']])
     await shotC(name, async () => { await page.goto(BASE + url, { waitUntil: 'networkidle' }); await page.waitForTimeout(2500); },

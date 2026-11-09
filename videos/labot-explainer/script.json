@@ -83,15 +83,15 @@
      "sfx": "pop"
     },
     {
-     "at": "7.6s",
-     "sfx": "pop"
-    },
-    {
      "at": "9.0s",
      "sfx": "click"
     },
     {
-     "at": "10.4s",
+     "at": "10.2s",
+     "sfx": "pop"
+    },
+    {
+     "at": "10.9s",
      "sfx": "pop"
     }
    ],
@@ -117,8 +117,8 @@
    "noWhoosh": true,
    "sentences": [
     {
-     "say": "Two documents disagree? Labot flags it.",
-     "show": "Two documents disagree? *Labot flags it.*",
+     "say": "Two documents disagree? Labot shows both.",
+     "show": "Two documents disagree? *Labot shows both.*",
      "at": 0.2,
      "end": 6.15
     }
@@ -143,14 +143,14 @@
   {
    "id": "files",
    "kind": "result",
-   "duration": 4.6,
+   "duration": 3.8,
    "noWhoosh": true,
    "sentences": [
     {
-     "say": "Your lab's files and emails, in one library.",
-     "show": "Your lab's files and emails, *in one library.*",
+     "say": "Files and emails, in one library.",
+     "show": "Files and emails, *in one library.*",
      "at": 0.1,
-     "end": 4.55
+     "end": 3.75
     }
    ],
    "cues": [
@@ -170,21 +170,21 @@
    "stillOk": [
     [
      0.7,
-     4.6
+     3.8
     ]
    ]
   },
   {
    "id": "logs",
    "kind": "result",
-   "duration": 4.4,
+   "duration": 3.6,
    "noWhoosh": true,
    "sentences": [
     {
-     "say": "Answers also draw on the lab log.",
-     "show": "Answers also draw on *the lab log.*",
-     "at": 0.2,
-     "end": 4.35
+     "say": "Plus the lab log.",
+     "show": "Plus *the lab log.*",
+     "at": 0.1,
+     "end": 3.55
     }
    ],
    "cues": [
@@ -196,21 +196,21 @@
    "stillOk": [
     [
      0.7,
-     4.4
+     3.6
     ]
    ]
   },
   {
    "id": "equip",
    "kind": "result",
-   "duration": 4.8,
+   "duration": 4.2,
    "noWhoosh": true,
    "sentences": [
     {
-     "say": "Shared equipment, and where it is.",
-     "show": "Shared equipment, *and where it is.*",
-     "at": 0.2,
-     "end": 4.75
+     "say": "Shared equipment, by room.",
+     "show": "Shared equipment, *by room.*",
+     "at": 0.1,
+     "end": 4.15
     }
    ],
    "cues": [
@@ -226,7 +226,7 @@
    "stillOk": [
     [
      0.8,
-     4.8
+     4.2
     ]
    ]
   },

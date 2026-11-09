@@ -27,7 +27,7 @@ const icon = k => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>`;
 const FILES = [
   ['file', 'sop_ule_cavity_temperature_v1.md'], ['mail', '2026-10-25_toptica_399_mode_hops.eml'], ['log', 'Lab journal · 04.11'],
   ['file', 'report_ule_zero_crossing_2026.md'], ['file', 'sop_399_laser_lock.md'], ['mail', '2026-10-23_menlo_fceo_reply.eml'],
-  ['file', 'onboarding_guide_new_students.md'], ['log', 'Shift summary · 27.10'], ['file', 'wavemeter_calibration_procedure.md'],
+  ['file', 'sop_yb_oven_refill.md'], ['log', 'Shift summary · 27.10'], ['file', 'meeting_notes_2026-11-03.md'],
 ];
 
 function div(cls, html = '', parent) { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; parent.appendChild(d); return d; }
@@ -130,7 +130,7 @@ export async function setup(ctx) {
   S.chips = FILES.map(([k, name], i) => {
     const c = div('chip', icon(k) + `<span>${name}</span>`, root);
     const top = i % 2 === 0, col = Math.floor(i / 2);
-    return { c, x: (top ? 90 : 300) + col * 470 + r() * 30, y: (top ? 120 : 850) + (col % 2) * 70 + r() * 20, rot: (r() - 0.5) * 8 };
+    return { c, x: (top ? 50 : 280) + col * 350 + r() * 30, y: (top ? 120 : 850) + (col % 2) * 70 + r() * 20, rot: (r() - 0.5) * 8 };
   });
   const persp = div('persp', '', root);
   // ask: typed question (real input box), then the real answer
@@ -140,21 +140,27 @@ export async function setup(ctx) {
   S.hiT = mark(S.ans, 0.5705, 0.2005, 0.6055, 0.2275, 0.45);
   S.hiOut = hiBox(S.ans, 0.2795, 0.2955, 0.7175, 0.3525);
   // source: real hover preview of chip 2, then the opened file (two crops of the real tab)
-  S.tip = card(persp, 'ule-source2.jpg');
-  S.hiName = mark(S.tip, 0.4325, 0.5745, 0.5715, 0.5915);
-  S.hiHint = mark(S.tip, 0.4325, 0.7035, 0.5095, 0.7205);
-  S.rep1 = card(persp, 'ule-open-report.jpg'); S.rep2 = card(persp, 'ule-open-report.jpg');
+  S.tip = card(persp, 'ule-evolution.jpg');
+  S.hiChip = hiBox(S.tip, 0.2835, 0.7365, 0.4235, 0.7665);
+  S.rep1 = card(persp, 'ule-open-report.jpg'); S.rep2 = card(persp, 'ule-open-report.jpg'); S.rep3 = card(persp, 'ule-open-report.jpg');
+  S.hiRep3 = mark(S.rep3, 0.659, 0.1625, 0.7105, 0.1775, 0.5);
   S.hiRep = mark(S.rep2, 0.004, 0.2225, 0.3135, 0.2375);
   // conflict: the real contradictions page, its two source cards
   S.sop = card(persp, 'contradictions.jpg'); S.rep = card(persp, 'contradictions.jpg');
   S.hi285 = mark(S.sop, 0.9075, 0.3065, 0.9325, 0.3255, 0.5);
   S.hi312 = mark(S.rep, 0.3165, 0.3065, 0.3415, 0.3255, 0.5);
+  S.hist = card(persp, 'ule-evolution.jpg');
+  S.hi285h = mark(S.hist, 0.5725, 0.2315, 0.6045, 0.2490, 0.5);
+  S.hi41 = mark(S.hist, 0.6515, 0.3095, 0.6905, 0.3265, 0.5);
+  S.hi312h = mark(S.hist, 0.4985, 0.4665, 0.5305, 0.4835, 0.5);
+  S.drop = card(persp, 'library.jpg');
   S.lib = card(persp, 'library.jpg');
+  S.issues = card(persp, 'logs.jpg');
   S.logs = card(persp, 'logs.jpg');
   S.hiLog = mark(S.logs, 0.2135, 0.4205, 0.6445, 0.4415);
   S.eq = card(persp, 'equipment-noname.jpg');
-  S.hiEq = hiBox(S.eq, 0.190, 0.5885, 0.405, 0.6455);
-  S.hiLoc = mark(S.eq, 0.1955, 0.6225, 0.2235, 0.6415, 0.5);
+  S.hiEq = hiBox(S.eq, 0.189, 0.5885, 0.497, 0.6505);
+  S.hiLoc = mark(S.eq, 0.1945, 0.6215, 0.2275, 0.6425, 0.55);
   S.fly = FILES.slice(0, 6).map(([k, name]) => div('chip', icon(k) + `<span>${name}</span>`, root));
 
   S.logo = document.createElement('img'); S.logo.className = 'logo'; S.logo.src = A + 'labot-logo-dark.png'; root.appendChild(S.logo);
@@ -169,7 +175,9 @@ export async function setup(ctx) {
 
 export function render(t, ctx) {
   const T = S.T, st = id => T.beat(id).start;
+  const has = id => !!T.byId[id], s1 = id => T.beat(id).sentences[1];
   const A0 = st('ask'), K0 = st('conflict'), F0 = st('files'), L0 = st('logs'), E0 = st('equip'), C0 = st('cta'), END = T.duration;
+  const H0 = has('history') ? st('history') : K0;   // the ask beat hands over to whatever follows it
   const bp = [[0.22, 0.30, 0.11, 0.07], [0.78, 0.72, 0.09, 0.13], [0.62, 0.18, 0.07, 0.10]];
   S.blobs.forEach((b, i) => { const [cx, cy, fx, fy] = bp[i]; b.style.transform = `translate(${Math.round(1920 * cx + Math.sin(fx + i) * 260)}px,${Math.round(1080 * cy + Math.cos(fy + i * 2) * 160)}px)`; });
   S.grid.style.transform = 'none';
@@ -185,7 +193,7 @@ export function render(t, ctx) {
   });
 
   // ---- ask: the question is typed into the real input box ----
-  const gT = strip(S.typed, 0.858, 0.928, 0.238, 0.742, 960, 600, 1560);
+  const gT = strip(S.typed, 0.838, 0.948, 0.238, 0.742, 960, 600, 1560);
   show(S.typed, gT, t, A0 - 0.05, A0 + 2.45);
   if (t < A0 + 2.5) {
     const x0 = 0.252, x1 = 0.4385, y0 = 0.876, y1 = 0.909, p = P(t, A0 + 0.2, 1.2), xm = lerp(x0, x1 + 0.006, p);
@@ -198,20 +206,28 @@ export function render(t, ctx) {
   const gA = strip(S.ans, 0.112, 0.348, 0.278, 0.728, 960, 610, 1600);
   show(S.ans, { ...gA, s: gA.s * lerp(0.97, 1, eLand(P(t, A0 + 2.4, 0.45))) }, t, A0 + 2.4, A0 + 6.55);
   drawHi(S.hiT, t, A0 + 3.2, A0 + 6.6); drawHi(S.hiOut, t, A0 + 4.3, A0 + 6.6, 0.45);
-  // hover preview of the source, the cursor clicks it
-  const gS = strip(S.tip, 0.5625, 0.767, 0.4285, 0.6145, 960, 615, 860, 3);
+  // the answer's source chips; the cursor clicks the first one
+  const gS = strip(S.tip, 0.733, 0.770, 0.280, 0.712, 960, 600, 1760, 8);
   show(S.tip, gS, t, A0 + 6.5, A0 + 9.4);
-  drawHi(S.hiName, t, A0 + 7.6, A0 + 9.4); drawHi(S.hiHint, t, A0 + 8.3, A0 + 9.4);
-  // the opened document: its title and the line that matters
-  const W1 = 1500 * 0.243 / 0.314;
-  const g1 = strip(S.rep1, 0.009, 0.029, 0.002, 0.245, 960 - (1500 - W1) / 2, 470, W1);
-  const g2 = strip(S.rep2, 0.2215, 0.2385, 0.002, 0.316, 960, 610, 1500);
-  show(S.rep1, g1, t, A0 + 9.35, K0 + 0.3); show(S.rep2, g2, t, A0 + 9.5, K0 + 0.3);
-  drawHi(S.hiRep, t, A0 + 10.4, K0 + 0.3);
+  drawHi(S.hiChip, t, A0 + 8.9, A0 + 9.4);
+  // the opened document: title, the new value, the outdated SOP value (left-aligned crops of the real tab)
+  const sR = 1500 / (0.314 * 1340 + 6), XL = 960 - 750;
+  const wOf = (c0, c1) => sR * ((c1 - c0) * 1340 + 6);
+  const g1 = strip(S.rep1, 0.010, 0.0265, 0.002, 0.245, XL + wOf(0.002, 0.245) / 2, 400, wOf(0.002, 0.245), 3);
+  const g3 = strip(S.rep3, 0.1625, 0.1770, 0.536, 0.712, XL + wOf(0.536, 0.712) / 2, 530, wOf(0.536, 0.712), 3);
+  const g2 = strip(S.rep2, 0.2215, 0.2385, 0.002, 0.316, XL + wOf(0.002, 0.316) / 2, 660, wOf(0.002, 0.316), 3);
+  show(S.rep1, g1, t, A0 + 9.35, H0 + 0.3); show(S.rep3, g3, t, A0 + 9.5, H0 + 0.3); show(S.rep2, g2, t, A0 + 9.65, H0 + 0.3);
+  drawHi(S.hiRep3, t, A0 + 10.2, H0 + 0.3); drawHi(S.hiRep, t, A0 + 10.9, H0 + 0.3);
+  // ---- history (long cut): the answer's own timeline of the setpoint ----
+  if (has('history')) {
+    const gH = strip(S.hist, 0.2035, 0.4885, 0.279, 0.726, 960, 640, 1560);
+    show(S.hist, gH, t, H0 + 0.05, K0 + 0.2);
+    drawHi(S.hi285h, t, H0 + 1.2, K0 + 0.2); drawHi(S.hi41, t, H0 + 2.4, K0 + 0.2); drawHi(S.hi312h, t, H0 + 3.6, K0 + 0.2);
+  } else op(S.hist.el, 0);
   // cursor: comes to chip 2 of the preview, clicks it
   let cur = null; const clickT = A0 + 9.0;
   if (t > A0 + 6.7 && t < A0 + 9.45) {
-    const [cx, cy] = gS.map(0.50, 0.752), p = eMove(P(t, A0 + 6.8, 0.75));
+    const [cx, cy] = gS.map(0.355, 0.752), p = eMove(P(t, A0 + 6.8, 0.75));
     cur = [lerp(cx + 260, cx, p), lerp(cy + 160, cy, p)];
   }
   op(S.cursor, cur ? clamp(P(t, A0 + 6.75, 0.15)) * (1 - clamp(P(t, A0 + 9.3, 0.15))) : 0);
@@ -223,14 +239,16 @@ export function render(t, ctx) {
   } else op(S.ripple, 0);
 
   // ---- conflict: the two sources Labot found disagreeing ----
-  const gK1 = strip(S.sop, 0.257, 0.383, 0.575, 0.949, 960, 418, 1320);
-  const gK2 = strip(S.rep, 0.257, 0.383, 0.197, 0.570, 960, 782, 1320);
+  const gK1 = strip(S.sop, 0.262, 0.3265, 0.585, 0.945, 960, 440, 1380, 8);
+  const gK2 = strip(S.rep, 0.262, 0.3455, 0.205, 0.565, 960, 740, 1380, 8);
   show(S.sop, gK1, t, K0 + 0.1, F0 + 0.2, -1); show(S.rep, gK2, t, K0 + 0.45, F0 + 0.2, 1);
   drawHi(S.hi285, t, K0 + 1.4, F0 + 0.2); drawHi(S.hi312, t, K0 + 2.0, F0 + 0.2);
 
   // ---- files: the library folders, files fly in ----
   const gL = strip(S.lib, 0.503, 0.812, 0.172, 0.56, 960, 640, 1040, 6);
-  show(S.lib, gL, t, F0 - 0.05, L0 + 0.2);
+  const F1 = s1('files') ? s1('files').start : F0 - 0.05;   // long cut: the drop zone first
+  if (s1('files')) show(S.drop, strip(S.drop, 0.258, 0.338, 0.172, 0.99, 960, 600, 1640, 6), t, F0 - 0.05, F1 + 0.2); else op(S.drop.el, 0);
+  show(S.lib, gL, t, F1, L0 + 0.2);
   S.fly.forEach((c, i) => {
     const a = F0 + 0.1 + i * 0.08, p = eMove(P(t, a, 0.55));
     const x0 = 120 + i * 70, y0 = 1180, x1 = 760 + (i % 2) * 120, y1 = 560 + (i % 3) * 40;
@@ -240,11 +258,13 @@ export function render(t, ctx) {
 
   // ---- logs: open issues + the newest observation ----
   const gG = strip(S.logs, 0.388, 0.489, 0.186, 0.662, 960, 620, 1560);
-  show(S.logs, gG, t, L0 - 0.05, E0 + 0.2);
-  drawHi(S.hiLog, t, L0 + 1.5, E0 + 0.2);
+  const L1 = s1('logs') ? s1('logs').start : L0 - 0.05;    // long cut: open issues first
+  if (s1('logs')) show(S.issues, strip(S.issues, 0.158, 0.318, 0.186, 0.805, 960, 610, 1640, 6), t, L0 - 0.05, L1 + 0.2); else op(S.issues.el, 0);
+  show(S.logs, gG, t, L1, E0 + 0.2);
+  drawHi(S.hiLog, t, L1 + 1.5, E0 + 0.2);
 
   // ---- equipment: what the lab has, and where ----
-  const gE = strip(S.eq, 0.338, 0.656, 0.185, 0.50, 960, 640, 1100, 6);
+  const gE = strip(S.eq, 0.466, 0.656, 0.185, 0.50, 960, 620, 1240, 6);
   show(S.eq, gE, t, E0 - 0.05, C0 + 0.1);
   drawHi(S.hiEq, t, E0 + 1.4, C0 + 0.1, 0.4); drawHi(S.hiLoc, t, E0 + 2.2, C0 + 0.1);
 

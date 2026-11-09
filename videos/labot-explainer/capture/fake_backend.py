@@ -102,6 +102,21 @@ if NONAME:
     for _it in EQUIP:
         _it.update({"held_by": None, "person": "—", "status": "available", "added_by": None})
 
+# Shift-summary modal coverage, computed like backend/app/api/protocol.py:summary_coverage from the seed:
+# days with journal entries in the window, has_summary = a seed shift summary exists for that date
+# (the loader approves them after the entries were logged, so they cover the day).
+SHIFTS = json.load(open(f"{SEED}/shift_summaries.json"))
+def coverage(days):
+    from datetime import date, timedelta
+    start = (date.today() - timedelta(days=days - 1)).isoformat()
+    done = {x["date"] for x in SHIFTS}
+    counts = {}
+    for e in journal:
+        if e["date"] >= start: counts[e["date"]] = counts.get(e["date"], 0) + 1
+    dl = [{"date": k, "entry_count": counts[k], "has_summary": k in done} for k in sorted(counts)]
+    un = [d["date"] for d in dl if not d["has_summary"]]
+    return {"days": dl, "uncovered": un, "suggested_from": un[0] if un else None, "suggested_to": un[-1] if un else None}
+
 ENTRIES = sorted((entry(e) for e in journal), key=lambda x: x["created_at"], reverse=True)
 if __import__("os").environ.get("EN_ONLY") == "1":   # English-only feed for an English video (subset of the same real entries)
     ENTRIES = [e for e in ENTRIES if not re.search("[\u0590-\u05FF]", e["text"])]
@@ -157,6 +172,7 @@ class H(BaseHTTPRequestHandler):
             cs = [c for c in CASES if (c["status"] == "resolved") == (st == "resolved")]
             return self.send_json({"cases": cs, "counts": {"open": 1, "resolved": 0, "safety_open": 0}, "safety_owner_role": "admin"})
         if LIBRARIAN and p == "/api/librarian/deviations": return self.send_json([])
+        if p == "/protocol/summary-coverage": return self.send_json(coverage(int(q.get("days", ["30"])[0])))
         if p == "/equipment/inventory": return self.send_json({"version": 1, "items": EQUIP, "counter": len(EQUIP)})
         if p == "/equipment/usage-log": return self.send_json(USAGE)
         if p == "/equipment/usage-stats": return self.send_json({"total_events": len(USAGE), "by_person": [], "by_item": []})
