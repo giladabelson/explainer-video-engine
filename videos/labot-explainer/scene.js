@@ -54,7 +54,7 @@ function drawLine(k, t, extra = '') {
   op(k.d, vis ? 1 - out : 0); if (!vis) return;
   k.d.style.transform = `translateY(calc(-50% + ${Math.round(-24 * out)}px)) ${extra}`;
   k.words.forEach((w, i) => {
-    const p = eIn(P(t, k.a + i * 0.09, 0.8));
+    const p = eIn(P(t, k.a + i * 0.06, 0.55));
     w.style.opacity = clamp(p * 1.4).toFixed(3);
     const rest = p > 0.995;
     w.style.transform = rest ? 'none' : `translateY(${((1 - p) * 40).toFixed(1)}px)`;
@@ -144,7 +144,8 @@ export async function setup(ctx) {
   S.lib = card(persp, 'library.jpg');
   S.libHi = hiBox(S.lib, 0.17, 0.49, 0.988, 0.99);
   S.logs = card(persp, 'logs.jpg');
-  S.logsHi = hiBox(S.logs, 0.4115, 0.811, 0.5885, 0.837);
+  S.logsHi = hiBox(S.logs, 0.4118, 0.8135, 0.5872, 0.8345);
+  Object.assign(S.logsHi.style, { border: 'none', borderRadius: '6px', background: 'rgba(46,169,176,0.38)', mixBlendMode: 'screen' });
 
   S.fly = FILES.slice(0, 6).map(([k, name]) => div('chip', icon(k) + `<span>${name}</span>`, root));
 
@@ -200,10 +201,10 @@ export function render(t, ctx) {
   });
 
   // ---- ask: centred card under a top caption ----
-  const settle = eIn(P(t, A0 - 0.3, 1.0));
+  const settle = eIn(P(t, A0 - 0.05, 0.9));
   const askPose = { x: 0, y: lerp(200, 90, settle), rx: lerp(14, 0, settle), ry: lerp(-12, 0, settle), s: lerp(0.9, 1, settle) };
   if (t < A0 + 2.5) {
-    pose(S.typed, { ...askPose, o: clamp(P(t, A0 - 0.3, 0.2)) });
+    pose(S.typed, { ...askPose, o: clamp(P(t, A0 - 0.05, 0.2)) });
     setCam(S.typed, 2.1, 0.33, 0.89);
     const x0 = 0.247, x1 = 0.445, y0 = 0.874, y1 = 0.908, p = P(t, A0 + 0.2, 1.1);
     const xm = lerp(x0, x1 + 0.006, p);
@@ -216,12 +217,12 @@ export function render(t, ctx) {
   if (t >= A0 + 2.5 && t < A0 + 6.6) {
     const pop = eLand(P(t, A0 + 2.5, 0.45));
     pose(S.top, { ...askPose, s: askPose.s * lerp(0.95, 1, pop) });
-    op(S.flash, 0.5 * (1 - P(t, A0 + 2.5, 0.22)));
-    setCam(S.top, 2.2, 0.5, 0.56);
+    op(S.flash, 0);
+    setCam(S.top, 2.2, 0.5, 0.575);
     const step = Math.max(0, Math.floor((t - A0 - 2.6) / 0.11));
     const rtop = step < 7 ? 0.375 + 0.0262 * step : 0.86;
     Object.assign(S.reveal.style, { left: '25.8%', width: '49%', top: (rtop * 100) + '%', height: ((0.86 - rtop) * 100 + 0.1) + '%' });
-    op(S.reveal, rtop < 0.86 ? 1 : 0);
+    op(S.reveal, 0);   // whole answer lands on the hit; the rings do the pointing
     const qp = eLand(P(t, A0 + 2.65, 0.45)); op(S.qpin, clamp(P(t, A0 + 2.65, 0.15))); op(S.qstrip, 1);
     S.qpin.style.transform = `translateY(${((1 - qp) * -16).toFixed(1)}px) scale(${lerp(0.9, 1, qp).toFixed(3)})`;
     drawHi(S.topHi, t, A0 + 3.3, A0 + 6.6, 0.35); drawHi(S.mhzHi, t, A0 + 4.3, A0 + 6.6, 0);
