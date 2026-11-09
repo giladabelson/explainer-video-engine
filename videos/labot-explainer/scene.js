@@ -155,7 +155,15 @@ export async function setup(ctx) {
   S.hi312h = mark(S.hist, 0.4985, 0.4665, 0.5305, 0.4835, 0.5);
   S.drop = card(persp, 'library.jpg');
   S.lib = card(persp, 'library.jpg');
-  S.issues = card(persp, 'logs.jpg');
+  S.shift = card(persp, 'logs-shift-summary.jpg');
+  S.heT = card(persp, 'lock399-he-typed.jpg');
+  S.heMask = div('typemask', '', S.heT.cam); S.heCaret = div('caret', '', S.heT.cam);
+  S.he = card(persp, 'lock399-he-top.jpg');
+  S.hiHe = mark(S.he, 0.5285, 0.2035, 0.5625, 0.2245, 0.45);
+  S.take = card(persp, 'equipment-take.jpg');
+  S.hiTab = hiBox(S.take, 0.2635, 0.0975, 0.3475, 0.1325);
+  S.take2 = card(persp, 'equipment-take.jpg');
+  S.hiStock = mark(S.take2, 0.777, 0.1615, 0.9605, 0.1785, 0.45);
   S.logs = card(persp, 'logs.jpg');
   S.hiLog = mark(S.logs, 0.2135, 0.4205, 0.6445, 0.4415);
   S.eq = card(persp, 'equipment-noname.jpg');
@@ -168,16 +176,18 @@ export async function setup(ctx) {
   S.tag = div('tag', cs[0].show, root); S.btn = div('btn', cs[1].show, root); S.sep = div('sepline', cs[2].show, root); S.contact = div('contact', cs[3].show.replace(' · ', '<br>'), root); S.cs = cs;
   S.ripple = div('ripple', '', root);
   S.cursor = div('cursor', '<svg viewBox="0 0 24 24" width="40" height="40"><path d="M4 2l15 10-6.5 1.5L16 21l-3 1.3-3.4-7.6L4 19z" fill="#0F1117" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>', root);
-  S.lines = tj.sentences.filter(s => s.beat !== 'cta').map((s, i) => kline(root, s, s.beat === 'hook' ? 'center' : 'top', i === 0 ? 0.75 : 0));
+  S.lines = tj.sentences.filter(s => s.beat !== 'cta').map((s, i) => kline(root, s, s.beat === 'hook' || s.beat === 'trust' ? 'center' : 'top', i === 0 ? 0.75 : 0));
   await Promise.all([...root.querySelectorAll('img')].map(i => i.decode()));
   S.mask.style.background = sample(S.typed.cam.querySelector('img'), 0.6, 0.892);
+  S.heMask.style.background = sample(S.heT.cam.querySelector('img'), 0.4, 0.892);
 }
 
 export function render(t, ctx) {
   const T = S.T, st = id => T.beat(id).start;
   const has = id => !!T.byId[id], s1 = id => T.beat(id).sentences[1];
   const A0 = st('ask'), K0 = st('conflict'), F0 = st('files'), L0 = st('logs'), E0 = st('equip'), C0 = st('cta'), END = T.duration;
-  const H0 = has('history') ? st('history') : K0;   // the ask beat hands over to whatever follows it
+  const B = T.tj.beats, nx = id => { const i = B.findIndex(b => b.id === id); return B[i + 1].start; };
+  const H0 = nx('ask');   // the ask beat hands over to whatever follows it
   const bp = [[0.22, 0.30, 0.11, 0.07], [0.78, 0.72, 0.09, 0.13], [0.62, 0.18, 0.07, 0.10]];
   S.blobs.forEach((b, i) => { const [cx, cy, fx, fy] = bp[i]; b.style.transform = `translate(${Math.round(1920 * cx + Math.sin(fx + i) * 260)}px,${Math.round(1080 * cy + Math.cos(fy + i * 2) * 160)}px)`; });
   S.grid.style.transform = 'none';
@@ -220,7 +230,7 @@ export function render(t, ctx) {
   drawHi(S.hiRep3, t, A0 + 10.2, H0 + 0.3); drawHi(S.hiRep, t, A0 + 10.9, H0 + 0.3);
   // ---- history (long cut): the answer's own timeline of the setpoint ----
   if (has('history')) {
-    const gH = strip(S.hist, 0.2035, 0.4885, 0.279, 0.726, 960, 640, 1560);
+    const gH = strip(S.hist, 0.2035, 0.4855, 0.279, 0.726, 960, 640, 1560, 6);
     show(S.hist, gH, t, H0 + 0.05, K0 + 0.2);
     drawHi(S.hi285h, t, H0 + 1.2, K0 + 0.2); drawHi(S.hi41, t, H0 + 2.4, K0 + 0.2); drawHi(S.hi312h, t, H0 + 3.6, K0 + 0.2);
   } else op(S.hist.el, 0);
@@ -241,13 +251,26 @@ export function render(t, ctx) {
   // ---- conflict: the two sources Labot found disagreeing ----
   const gK1 = strip(S.sop, 0.262, 0.3265, 0.585, 0.945, 960, 440, 1380, 8);
   const gK2 = strip(S.rep, 0.262, 0.3455, 0.205, 0.565, 960, 740, 1380, 8);
-  show(S.sop, gK1, t, K0 + 0.1, F0 + 0.2, -1); show(S.rep, gK2, t, K0 + 0.45, F0 + 0.2, 1);
-  drawHi(S.hi285, t, K0 + 1.4, F0 + 0.2); drawHi(S.hi312, t, K0 + 2.0, F0 + 0.2);
+  const KX = nx('conflict');
+  show(S.sop, gK1, t, K0 + 0.1, KX + 0.2, -1); show(S.rep, gK2, t, K0 + 0.45, KX + 0.2, 1);
+  drawHi(S.hi285, t, K0 + 1.4, KX + 0.2); drawHi(S.hi312, t, K0 + 2.0, KX + 0.2);
+  // ---- Hebrew (long cut): the same assistant, asked in Hebrew ----
+  if (has('hebrew')) {
+    const J0 = st('hebrew');
+    show(S.heT, strip(S.heT, 0.838, 0.948, 0.238, 0.742, 960, 600, 1560), t, J0 - 0.05, J0 + 2.45);
+    const x0 = 0.528, x1 = 0.7255, y0 = 0.876, y1 = 0.909, p = P(t, J0 + 0.25, 1.2), xm = lerp(x1, x0 - 0.004, p);   // right to left
+    Object.assign(S.heMask.style, { left: (x0 * 100 - 0.6) + '%', top: (y0 * 100) + '%', width: ((xm - x0) * 100 + 0.6) + '%', height: ((y1 - y0) * 100) + '%' });
+    op(S.heMask, p < 1 ? 1 : 0);
+    Object.assign(S.heCaret.style, { left: (xm * 100) + '%', top: (y0 * 100) + '%', height: ((y1 - y0) * 100) + '%' });
+    op(S.heCaret, (p > 0 && p < 1) || Math.floor(t * 2.4) % 2 === 0 ? 1 : 0);
+    show(S.he, strip(S.he, 0.112, 0.2245, 0.279, 0.726, 960, 600, 1800, 6), t, J0 + 2.4, F0 + 0.2);
+    drawHi(S.hiHe, t, J0 + 3.4, F0 + 0.2);
+  } else { op(S.he.el, 0); op(S.heT.el, 0); }
 
   // ---- files: the library folders, files fly in ----
   const gL = strip(S.lib, 0.503, 0.812, 0.172, 0.56, 960, 640, 1040, 6);
   const F1 = s1('files') ? s1('files').start : F0 - 0.05;   // long cut: the drop zone first
-  if (s1('files')) show(S.drop, strip(S.drop, 0.258, 0.338, 0.172, 0.99, 960, 600, 1640, 6), t, F0 - 0.05, F1 + 0.2); else op(S.drop.el, 0);
+  if (s1('files')) show(S.drop, strip(S.drop, 0.262, 0.334, 0.172, 0.60, 960, 600, 1300, 6), t, F0 - 0.05, F1 + 0.2); else op(S.drop.el, 0);
   show(S.lib, gL, t, F1, L0 + 0.2);
   S.fly.forEach((c, i) => {
     const a = F0 + 0.1 + i * 0.08, p = eMove(P(t, a, 0.55));
@@ -258,15 +281,22 @@ export function render(t, ctx) {
 
   // ---- logs: open issues + the newest observation ----
   const gG = strip(S.logs, 0.388, 0.489, 0.186, 0.662, 960, 620, 1560);
-  const L1 = s1('logs') ? s1('logs').start : L0 - 0.05;    // long cut: open issues first
-  if (s1('logs')) show(S.issues, strip(S.issues, 0.158, 0.318, 0.186, 0.805, 960, 610, 1640, 6), t, L0 - 0.05, L1 + 0.2); else op(S.issues.el, 0);
-  show(S.logs, gG, t, L1, E0 + 0.2);
-  drawHi(S.hiLog, t, L1 + 1.5, E0 + 0.2);
+  const L1 = s1('logs') ? s1('logs').start : E0;            // long cut: then the shift-summary coverage
+  show(S.logs, gG, t, L0 - 0.05, L1 + 0.2);
+  drawHi(S.hiLog, t, L0 + 1.5, L1 + 0.2);
+  if (s1('logs')) show(S.shift, strip(S.shift, 0.309, 0.545, 0.339, 0.662, 960, 610, 1300, 6), t, L1, E0 + 0.2); else op(S.shift.el, 0);
 
   // ---- equipment: what the lab has, and where ----
   const gE = strip(S.eq, 0.466, 0.656, 0.185, 0.50, 960, 620, 1240, 6);
-  show(S.eq, gE, t, E0 - 0.05, C0 + 0.1);
-  drawHi(S.hiEq, t, E0 + 1.4, C0 + 0.1, 0.4); drawHi(S.hiLoc, t, E0 + 2.2, C0 + 0.1);
+  const E1 = s1('equip') ? s1('equip').start : nx('equip') - 0.1;   // long cut: then take / borrow
+  show(S.eq, gE, t, E0 - 0.05, E1 + 0.2);
+  drawHi(S.hiEq, t, E0 + 1.4, E1 + 0.2, 0.4); drawHi(S.hiLoc, t, E0 + 2.2, E1 + 0.2);
+  if (s1('equip')) {
+    const EX = nx('equip');
+    show(S.take, strip(S.take, 0.090, 0.188, 0.186, 0.50, 960, 490, 1320, 8), t, E1, EX + 0.1);
+    show(S.take2, strip(S.take2, 0.157, 0.183, 0.776, 0.962, 960, 730, 1320 * 0.186 / 0.314, 6), t, E1 + 0.5, EX + 0.1);
+    drawHi(S.hiTab, t, E1 + 0.9, EX + 0.1); drawHi(S.hiStock, t, E1 + 1.7, EX + 0.1);
+  } else { op(S.take.el, 0); op(S.take2.el, 0); }
 
   // ---- CTA ----
   const lp = eIn(P(t, C0, 0.8));
