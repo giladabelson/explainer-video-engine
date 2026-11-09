@@ -16,7 +16,7 @@ const secret = fs.readFileSync('.env.development', 'utf8').match(/^COOKIE_PASSWO
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 2, colorScheme: 'dark' });
   await ctx.addCookies([{ name: 'labot_session', value: token, url: BASE }]);
-  await ctx.addInitScript(() => { try { localStorage.setItem('labot.chat.guideSeen', '1'); } catch {} });
+  await ctx.addInitScript(() => { try { localStorage.setItem('labot.chat.guideSeen', '1'); localStorage.setItem('labot_guide_done', '1'); } catch {} });
   const page = await ctx.newPage();
   page.on('pageerror', e => console.log('pageerror', e.message.slice(0, 200)));
   const shot = async (name, fn) => {
@@ -50,5 +50,7 @@ const secret = fs.readFileSync('.env.development', 'utf8').match(/^COOKIE_PASSWO
     const chip = page.locator('[class*="citation"] button, [class*="chip"]').nth(2);
     await chip.scrollIntoViewIfNeeded(); await chip.hover();
   });
+  await shot('equipment', async () => { await page.goto(BASE + '/equipment', { waitUntil: 'networkidle' }); await page.waitForTimeout(1500); });
+  await shot('home', async () => { await page.goto(BASE + '/', { waitUntil: 'networkidle' }); await page.waitForTimeout(2500); });
   await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });

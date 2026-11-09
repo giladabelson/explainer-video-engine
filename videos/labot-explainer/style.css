@@ -14,7 +14,7 @@
   color: var(--ink); }
 .kt .w { display: inline-block; white-space: pre; }
 .kt .ac { color: var(--accent-ink); }
-.kt.center { left: 360px; right: 360px; top: 50%; text-align: center; font-size: 124px; }
+.kt.center { left: 200px; right: 200px; top: 50%; text-align: center; font-size: 116px; }
 .kt.left { left: 110px; width: 720px; top: 50%; font-size: 92px; }
 .kt.top { left: 0; right: 0; top: 150px; text-align: center; font-size: 76px; }
 

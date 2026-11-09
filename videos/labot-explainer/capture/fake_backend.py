@@ -34,6 +34,34 @@ def entry(e):
             "edit_history": [], "audience": "lab", "owner_user_id": None, "text_format": None}
 
 
+# Equipment for the shot: names and roles from the demo's STORY_BIBLE.md ("Equipment / entities");
+# the production example-lab has no inventory loaded yet, so this list is composed from that story.
+import time as _t
+_now = int(_t.time())
+def _eq(i, name, serial, cat, loc, notes, held=None, consumable=False, qty=1, thr=0, unit=None):
+    return {"id": f"eq_{i}", "name": name, "serial": serial, "category": cat, "status": "in_use" if held else "available",
+            "location": loc, "person": held or "—", "qty": qty, "threshold": thr, "max": max(qty, 1), "unit": unit,
+            "notes": notes, "is_consumable": consumable, "held_by": held, "due_at": None, "notify_email": False,
+            "lowstock_dismissed": False, "hazard": None, "hazard_color": None, "added_by": "Daniel Mizrahi",
+            "added_at": _now - 86400 * 30, "updated_by": None, "updated_at": _now - 3600 * i}
+EQUIP = [
+    _eq(1, "Toptica DL pro HP 399", "DLP-399-0412", "optics", "Lab 014", "Blue MOT laser. Run at 132 mA (Toptica, 26.10).", held="Itai Levy"),
+    _eq(2, "Toptica TA-SHG pro 556", "TA556-0098", "optics", "Lab 014", "Green MOT, locked to the ULE cavity."),
+    _eq(3, "Menlo FC1500 frequency comb", "FC1500-250-77", "optics", "Lab 016", "Check f_ceo beat SNR daily (SOP).", held="Omer Katz"),
+    _eq(4, "HighFinesse WS8 wavemeter", "WS8-2231", "electronics", "Lab 016", "Calibration against the comb pending (handover)."),
+    _eq(5, "ULE reference cavity", "ULE-016-A", "vacuum", "Lab 016", "Setpoint 31.2 C since 31.10."),
+    _eq(6, "Gamma Vacuum ion pump 75 L/s", "TiTan-75-3381", "vacuum", "Lab 014", "Main chamber."),
+    _eq(7, "ThermoTek T257P chiller", "T257P-1190", "other", "Lab 014", "Oven and coils. Low-flow alarm 22.10."),
+    _eq(8, "Moku:Pro", "MKP-0451", "electronics", "Lab 016", "PID / lock-in for the clock laser.", held="Yael Ben-Ami"),
+    _eq(9, "IPA, HPLC grade (1 L)", "", "chemical", "Chem cabinet", "For fiber connectors.", consumable=True, qty=1, thr=2, unit="bottle"),
+    _eq(10, "AA Opto AOM 80 MHz", "MT80-0331", "optics", "Lab 016", "Spare."),
+]
+USAGE = [
+    {"id": "u1", "item_id": "eq_1", "item_name": "Toptica DL pro HP 399", "amount": 1, "unit": None, "person": "Itai Levy", "experiment": "399 lock after the fix", "qty_after": 0, "status_after": "in_use", "kind": "take", "due_at": None, "timestamp": _now - 3600 * 5},
+    {"id": "u2", "item_id": "eq_3", "item_name": "Menlo FC1500 frequency comb", "amount": 1, "unit": None, "person": "Omer Katz", "experiment": "clock spectroscopy", "qty_after": 0, "status_after": "in_use", "kind": "take", "due_at": None, "timestamp": _now - 3600 * 26},
+    {"id": "u3", "item_id": "eq_9", "item_name": "IPA, HPLC grade (1 L)", "amount": 1, "unit": "bottle", "person": "Itai Levy", "experiment": "f-2f connector cleaning", "qty_after": 1, "status_after": "available", "kind": "consume", "due_at": None, "timestamp": _now - 86400 * 2},
+]
+
 ENTRIES = sorted((entry(e) for e in journal), key=lambda x: x["created_at"], reverse=True)
 if __import__("os").environ.get("EN_ONLY") == "1":   # English-only feed for an English video (subset of the same real entries)
     ENTRIES = [e for e in ENTRIES if not re.search("[\u0590-\u05FF]", e["text"])]
@@ -73,6 +101,11 @@ class H(BaseHTTPRequestHandler):
                 self.wfile.write(f"data: {json.dumps({'type': 'token', 'payload': ''.join(words[i:i+6])}, ensure_ascii=False)}\n\n".encode()); self.wfile.flush(); time.sleep(0.01)
             self.wfile.write(f"data: {json.dumps({'type': 'citations', 'payload': a.get('citations') or []}, ensure_ascii=False)}\n\n".encode())
             self.wfile.write(b'data: {"type": "done", "payload": null}\n\n'); self.wfile.flush(); return
+        if p == "/equipment/inventory": return self.send_json({"version": 1, "items": EQUIP, "counter": len(EQUIP)})
+        if p == "/equipment/usage-log": return self.send_json(USAGE)
+        if p == "/equipment/usage-stats": return self.send_json({"total_events": len(USAGE), "by_person": [], "by_item": []})
+        if p == "/equipment/metadata": return self.send_json({"categories": ["optics", "electronics", "vacuum", "chemical", "other"], "locations": ["Lab 014", "Lab 016", "Chem cabinet"]})
+        if p == "/equipment/inventory/my-checkouts": return self.send_json([])
         if p not in unknown:
             unknown.add(p); print("unknown", method, self.path, flush=True)
         return self.send_json([] if method == "GET" and not p.endswith(("config", "settings", "meta")) else {})

@@ -46,6 +46,7 @@ function kline(root, s, cls, lead = 0) {
       const sp = document.createElement('span'); sp.className = 'w' + (ac ? ' ac' : ''); sp.textContent = w + ' '; d.appendChild(sp); words.push(sp);
     }
   }
+  if (cls === 'left' && words.length > 6) d.style.fontSize = '76px';   // long lines: keep to 3 rows in the left column
   return { d, words, a: s.start - lead, b: s.end };
 }
 function drawLine(k, t, extra = '') {
@@ -147,6 +148,10 @@ export async function setup(ctx) {
   S.logsHi = hiBox(S.logs, 0.4118, 0.8135, 0.5872, 0.8345);
   Object.assign(S.logsHi.style, { border: 'none', borderRadius: '6px', background: 'rgba(46,169,176,0.38)', mixBlendMode: 'screen' });
 
+  S.eq = card(persp, 'equipment.jpg');
+  S.eqHi = hiBox(S.eq, 0.19, 0.335, 0.628, 0.405);
+  S.graph = card(persp, 'graph.jpg', 'graphcard');
+  S.ring = div('hi', '', S.graph.cam); Object.assign(S.ring.style, { borderRadius: '50%' });
   S.fly = FILES.slice(0, 6).map(([k, name]) => div('chip', icon(k) + `<span>${name}</span>`, root));
 
   S.labs = [0, 1].map(k => {
@@ -168,7 +173,7 @@ export async function setup(ctx) {
   S.ripple = div('ripple', '', root);
   S.cursor = div('cursor', '<svg viewBox="0 0 24 24" width="40" height="40"><path d="M4 2l15 10-6.5 1.5L16 21l-3 1.3-3.4-7.6L4 19z" fill="#0F1117" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>', root);
 
-  const place = { hook: 'center', ask: 'top', files: 'left', logs: 'top', trust: 'top' };
+  const place = { hook: 'center', ask: 'top', files: 'left', logs: 'top', equip: 'top', graph: 'top', trust: 'top' };
   S.lines = tj.sentences.filter(s => s.beat !== 'cta').map((s, i) => kline(root, s, place[s.beat], i === 0 ? 0.75 : 0));
 
   await Promise.all([...root.querySelectorAll('img')].map(i => i.decode()));
@@ -178,7 +183,7 @@ export async function setup(ctx) {
 
 export function render(t, ctx) {
   const T = S.T, st = id => T.beat(id).start;
-  const A0 = st('ask'), F0 = st('files'), L0 = st('logs'), C0 = st('cta'), R0 = C0, END = T.duration;
+  const A0 = st('ask'), F0 = st('files'), L0 = st('logs'), E0 = st('equip'), G0 = st('graph'), C0 = st('cta'), R0 = C0, END = T.duration;
   const drift = 0;   // no idle rotation: it resamples UI text every frame (shimmer)
 
   // background
@@ -256,17 +261,40 @@ export function render(t, ctx) {
   });
 
   // ---- logs: full journal, then zoom into the matching line ----
-  if (t >= L0 - 0.1 && t < R0 + 0.4) {
+  if (t >= L0 - 0.1 && t < E0 + 0.4) {
     const z = eMove(P(t, L0 + 0.9, 0.8));
     const k = lerp(1, 1.55, z);
     const b = band(S.logs, k, 0.495, 0.9, 0.784, 0.957, 0.183, 0.808, 8);
     clipTo(S.logs, b, z);
     const SL = lerp(0.9, 1.2, z), base = { x: b.dx * z * SL, y: lerp(70, (b.dy + 20) * SL, z), rx: 0, ry: 0, s: SL };
     let p = whip(t, L0 - 0.1, 1, true, base);
-    if (t >= C0 - 0.05) p = { ...base, o: 1 - clamp(P(t, C0 - 0.05, 0.2)), blur: 0 };
+    if (t >= E0 - 0.05) p = whip(t, E0 - 0.05, -1, false, base);
     pose(S.logs, p);
-    drawHi(S.logsHi, t, L0 + 2.0, R0 + 0.2, 0);
+    drawHi(S.logsHi, t, L0 + 2.0, E0 + 0.2, 0);
   } else op(S.logs.el, 0);
+
+  // ---- equipment: the shared inventory, who holds what ----
+  if (t >= E0 - 0.1 && t < G0 + 0.5) {
+    const z = eMove(P(t, E0 + 0.5, 0.9));
+    const b = band(S.eq, lerp(1, 1.45, z), 0.45, 0.42, 0.325, 0.66, 0.185, 0.632, 12);
+    clipTo(S.eq, b, z);
+    const SE = lerp(0.9, 1.25, z), base = { x: b.dx * z * SE, y: lerp(70, (b.dy + 40) * SE, z), rx: 0, ry: 0, s: SE };
+    let p = whip(t, E0 - 0.1, 1, true, base);
+    if (t >= G0 - 0.05) p = whip(t, G0 - 0.05, -1, false, base);
+    pose(S.eq, p);
+    drawHi(S.eqHi, t, E0 + 1.4, G0 + 0.3, 0.35);
+  } else op(S.eq.el, 0);
+  // ---- knowledge graph (real production screenshot of the demo lab) ----
+  if (t >= G0 - 0.1 && t < C0 + 0.4) {
+    const z = eIn(P(t, G0 - 0.1, 0.9));
+    let p = { x: 0, y: 70, rx: lerp(10, 0, z), ry: 0, s: lerp(0.7, 0.92, z), o: clamp(P(t, G0 - 0.1, 0.15)) };
+    if (t >= C0 - 0.05) p = { ...p, o: 1 - clamp(P(t, C0 - 0.05, 0.25)) };
+    pose(S.graph, p);
+    setCam(S.graph, 1, 0.5, 0.5);
+    const ph = ((t - G0 - 0.8) / 1.2) % 1, rs = 30 + 200 * eIn(Math.max(0, ph));
+    Object.assign(S.ring.style, { left: `calc(42% - ${rs / 2}px)`, top: `calc(40% - ${rs / 2}px)`, width: rs + 'px', height: rs + 'px' });
+    op(S.ring, t > G0 + 0.8 && t < C0 - 0.3 ? (1 - ph) * 0.9 : 0);
+  } else op(S.graph.el, 0);
 
   // ---- trust ----
   const trIn = false;   // trust diagram removed: the line is on the end card

@@ -5,31 +5,32 @@
  "music": "upbeat",
  "musicBpm": 120,
  "musicRoot": 130.81,
- "musicDrop": 5.5,
+ "musicDrop": 5.7,
  "musicBreaks": [],
  "wordBudget": [
-  25,
-  70
+  40,
+  100
  ],
  "beats": [
   {
    "id": "hook",
    "kind": "hook",
-   "duration": 5.5,
+   "duration": 5.7,
    "noWhoosh": true,
    "sentences": [
     {
-     "say": "Students graduate.",
+     "say": "Your student graduated?",
      "at": 0.0,
-     "end": 1.8
+     "end": 2.3
     },
     {
-     "say": "What they knew stays in your lab.",
-     "show": "What they knew *stays in your lab.*",
-     "at": 1.7,
-     "end": 5.5
+     "say": "Their knowledge doesn't leave your lab.",
+     "show": "Their knowledge *doesn't leave your lab.*",
+     "at": 2.2,
+     "end": 5.7
     }
-   ]
+   ],
+   "cues": []
   },
   {
    "id": "ask",
@@ -51,10 +52,6 @@
     }
    ],
    "cues": [
-    {
-     "at": "-0.1s",
-     "sfx": "swoosh"
-    },
     {
      "at": "0.45s",
      "sfx": "typing"
@@ -80,10 +77,6 @@
      "sfx": "pop"
     },
     {
-     "at": "6.5s",
-     "sfx": "swoosh"
-    },
-    {
      "at": "7.8s",
      "sfx": "pop"
     }
@@ -102,21 +95,23 @@
   {
    "id": "files",
    "kind": "result",
-   "duration": 4.0,
+   "duration": 6.4,
    "noWhoosh": true,
    "sentences": [
     {
      "say": "Your lab's files, logs and emails.",
      "show": "Your lab's *files, logs and emails.*",
      "at": 0.2,
-     "end": 3.9
+     "end": 3.7
+    },
+    {
+     "say": "All in one library.",
+     "show": "All in *one library.*",
+     "at": 3.7,
+     "end": 6.4
     }
    ],
    "cues": [
-    {
-     "at": "-0.2s",
-     "sfx": "swoosh"
-    },
     {
      "at": "0.5s",
      "sfx": "pop"
@@ -133,32 +128,28 @@
    "stillOk": [
     [
      1.5,
-     4.0
+     3.6
+    ],
+    [
+     4.3,
+     6.4
     ]
    ]
   },
   {
    "id": "logs",
    "kind": "result",
-   "duration": 4.0,
+   "duration": 4.5,
    "noWhoosh": true,
    "sentences": [
     {
      "say": "The same detail, in the lab log.",
      "show": "The same detail, *in the lab log.*",
      "at": 0.1,
-     "end": 3.95
+     "end": 4.45
     }
    ],
    "cues": [
-    {
-     "at": "-0.2s",
-     "sfx": "swoosh"
-    },
-    {
-     "at": "1.0s",
-     "sfx": "swoosh"
-    },
     {
      "at": "2.0s",
      "sfx": "pop"
@@ -167,9 +158,50 @@
    "stillOk": [
     [
      1.8,
-     4.0
+     4.5
     ]
    ]
+  },
+  {
+   "id": "equip",
+   "kind": "result",
+   "duration": 6.0,
+   "noWhoosh": true,
+   "sentences": [
+    {
+     "say": "Shared equipment: who has it, and where it is.",
+     "show": "Shared equipment: *who has it, and where it is.*",
+     "at": 0.2,
+     "end": 5.9
+    }
+   ],
+   "cues": [
+    {
+     "at": "1.4s",
+     "sfx": "pop"
+    }
+   ],
+   "stillOk": [
+    [
+     2.0,
+     6.0
+    ]
+   ]
+  },
+  {
+   "id": "graph",
+   "kind": "result",
+   "duration": 5.5,
+   "noWhoosh": true,
+   "sentences": [
+    {
+     "say": "Labot maps people, equipment and documents.",
+     "show": "Labot maps *people, equipment and documents.*",
+     "at": 0.2,
+     "end": 5.4
+    }
+   ],
+   "cues": []
   },
   {
    "id": "cta",
@@ -209,10 +241,6 @@
     }
    ],
    "cues": [
-    {
-     "at": "-0.2s",
-     "sfx": "swoosh"
-    },
     {
      "at": "0.0s",
      "sfx": "hit"
