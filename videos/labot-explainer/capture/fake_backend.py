@@ -23,6 +23,12 @@ ME = {"user_id": "u-daniel", "sub": "u-daniel", "email": "daniel.mizrahi@univers
       "name": "Daniel Mizrahi", "display_name": "Daniel Mizrahi", "lab_id": LAB, "role": "admin",
       "allowed_labs": [LAB], "project_ids": []}
 unknown = set()
+# NONAME=1: no person names on screen (owner rule for the video) -- neutral role account, and
+# equipment rows without holder / "added by" (the UI hides those lines when the fields are empty).
+NONAME = __import__("os").environ.get("NONAME") == "1"
+if NONAME:
+    ME.update({"user_id": "u-admin", "sub": "u-admin", "email": "lab.admin@university-example.ac.il",
+               "name": "lab.admin", "display_name": "lab.admin"})
 
 
 def entry(e):
@@ -91,6 +97,10 @@ CASES = [{
           "quote": "The new zero-crossing is 31.2 C (fit uncertainty +/- 0.15 C). This is 2.7 C above the value in the SOP \"ULE reference cavity temperature stabilization\" (v1, 2025), which gives 28.5 C.",
           "modality": "value", "value": 31.2, "unit": "C", "conditions": None},
 }]
+
+if NONAME:
+    for _it in EQUIP:
+        _it.update({"held_by": None, "person": "—", "status": "available", "added_by": None})
 
 ENTRIES = sorted((entry(e) for e in journal), key=lambda x: x["created_at"], reverse=True)
 if __import__("os").environ.get("EN_ONLY") == "1":   # English-only feed for an English video (subset of the same real entries)

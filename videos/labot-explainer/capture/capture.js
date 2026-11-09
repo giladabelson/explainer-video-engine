@@ -10,7 +10,9 @@ const secret = fs.readFileSync('.env.development', 'utf8').match(/^COOKIE_PASSWO
 
 (async () => {
   const now = Math.floor(Date.now() / 1000);
-  const token = await new SignJWT({ sub: 'u-daniel', email: 'daniel.mizrahi@university-example.ac.il', lab_id: 'example-lab',
+  // NONAME=1: neutral role account, so no person name shows in the nav rail (owner: no names in the video).
+  const NONAME = process.env.NONAME === '1';
+  const token = await new SignJWT({ sub: NONAME ? 'u-admin' : 'u-daniel', email: NONAME ? 'lab.admin@university-example.ac.il' : 'daniel.mizrahi@university-example.ac.il', lab_id: 'example-lab',
     role: 'admin', allowed_labs: ['example-lab'], project_ids: [], iat: now, exp: now + 86400 })
     .setProtectedHeader({ alg: 'HS256' }).sign(new TextEncoder().encode(secret));
   const browser = await chromium.launch();
@@ -124,6 +126,7 @@ const secret = fs.readFileSync('.env.development', 'utf8').match(/^COOKIE_PASSWO
     }, async n => {
       const chip = page.locator(CHIP).nth(i);
       await rectOf(n, 'chip', chip); await rectOf(n, 'card', chip.locator('[role="tooltip"]'));
+      await rectOf(n, 'chip_row', chip.locator('xpath=..'));
       await locate(n, chipNeedles[i]);
     }]);
     return list;
@@ -136,24 +139,16 @@ const secret = fs.readFileSync('.env.development', 'utf8').match(/^COOKIE_PASSWO
   };
   const TIP = '[data-cap-hover] [role="tooltip"]';
   const ULE = 'What temperature should the ULE cavity be at?';
-  const COMB = 'Who knows how to fix the f_ceo lock of the comb, and what are the steps?';
   const WEEK = 'סכם לי את השבוע האחרון במעבדה';
   const shots = [
     ...qset('ule', ULE, [['question', ULE], ['value_31_2', '31.2 °C'],
         ['outdated_sop_sentence', 'It is critical to use this new value and not the one listed in the original Standard Operating Procedure (SOP), which is now outdated'],
         ['setpoint_updated_line', 'The controller setpoint was updated to this new value on 31.10.2026']],
-      [[['card_filename', 'report_ule_zero_crossing_2026.md', TIP], ['card_snippet', 'Report: ULE zero-crossing re-measurement 2026', TIP]],
-       [['card_filename', 'report_ule_zero_crossing_2026.md', TIP], ['card_snippet_28_5_row', '| 28.5 | 28.501 | 0.0 (reference) | 41 |', TIP]],
-       [['card_filename', 'sop_ule_cavity_temperature_v1.md', TIP], ['card_snippet', 'SOP: ULE reference cavity temperature stabilization', TIP], ['card_snippet_date', 'Date: 14.05.2025', TIP]]],
+      [[['card_filename', 'report_ule_zero_crossing_2026.md', TIP], ['card_snippet', 'Report: ULE zero-crossing re-measurement 2026', TIP], ['card_hint', 'Click to open the source', TIP]],
+       [['card_filename', 'report_ule_zero_crossing_2026.md', TIP], ['card_snippet_28_5_row', '| 28.5 | 28.501 | 0.0 (reference) | 41 |', TIP], ['card_hint', 'Click to open the source', TIP]],
+       [['card_filename', 'sop_ule_cavity_temperature_v1.md', TIP], ['card_snippet', 'SOP: ULE reference cavity temperature stabilization', TIP], ['card_snippet_date', 'Date: 14.05.2025', TIP], ['card_hint', 'Click to open the source', TIP]]],
       [['evolution', async () => { await scrollChat('Evolution of the Setpoint'); },
         [['heading', 'Evolution of the Setpoint'], ['march_2025_28_5', 'The initial'], ['value_28_5', '28.5 °C'], ['drift_41', '41 mHz/s'], ['new_31_2', '31.2 °C'], ['set_31_10', 'The cavity temperature controller was set to 31.2 °C on 31.10.2026'], ['sop_outdated_line', 'is outdated and must be updated']]]]),
-    ...qset('comb', COMB, [['question', COMB], ['noa_line', 'Noa Peretz'], ['itai_line', 'Itai Levy'],
-        ['qualified_heading', 'Qualified Personnel'], ['noa_detail', 'She wrote the standard operating procedure (SOP) and performed the fix in October 2026']],
-      [[['card_filename', 'meeting_notes_handover_2026-10-26.md', TIP], ['card_snippet', 'Handover meeting: Noa -> Itai', TIP]],
-       [['card_filename', 'sop_frequency_comb_daily_check.md', TIP], ['card_snippet', 'Do not touch the oscillator.', TIP]],
-       [['card_filename', 'onboarding_guide_new_students.md', TIP]],
-       [['card_filename', 'issue_report_comb_fceo_snr_day5.md', TIP], ['card_snippet_fix', 'Fix (25.10.2026, 07:30-08:45)', TIP]]],
-      [['steps', async () => { await scrollChat('Do not touch', 'center'); }, [['dont_touch', 'Do not touch']]]]),
     ...qset('week-he', WEEK, [['question', WEEK], ['noa_departure', 'נועה פרץ'], ['ule_31_2', '31.2'], ['open_tasks_heading', 'משימות פתוחות']], []),
   ];
   for (const [name, fn, after] of shots) await shotC(name, fn, after);
@@ -168,7 +163,7 @@ const secret = fs.readFileSync('.env.development', 'utf8').match(/^COOKIE_PASSWO
       await tab.waitForLoadState('load'); await tab.waitForTimeout(800);
       await tab.evaluate(t => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
         while ((n = w.nextNode())) { const i = n.textContent.indexOf(t); if (i >= 0) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + t.length);
-          const b = r.getBoundingClientRect(); scrollTo(0, Math.max(0, scrollY + b.top - innerHeight * 0.35)); return; } } }, findText);
+          const b = r.getBoundingClientRect(); scrollTo(0, Math.max(0, scrollY + b.top - innerHeight * 0.06)); return; } } }, findText);
       await tab.waitForTimeout(500);
       const r = await tab.evaluate(needles => { const W = innerWidth, H = innerHeight, out = {}; const f = v => Math.round(v * 1000) / 1000;
         const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const ns = []; let n; while ((n = w.nextNode())) ns.push(n);
@@ -183,21 +178,17 @@ const secret = fs.readFileSync('.env.development', 'utf8').match(/^COOKIE_PASSWO
       fs.writeFileSync(f, JSON.stringify({ ...old, [name]: COORDS[name] }, null, 1));
     } catch (e) { console.log('FAILED', name, e.message.split('\n')[0]); }
   };
-  // Noa answer: src-open-1 = answer with chip 2 (milestone report) hovered, its card shows the 18 MHz snippet;
-  // src-open-2 = that chip clicked -> the milestone report opened in a new tab at the 18 MHz line.
-  await shotC('src-open-1', async () => {
-    await askQ(Q, true); const chip = page.locator(CHIP).nth(1); await chip.scrollIntoViewIfNeeded(); await chip.hover();
-    await chip.evaluate(el => el.setAttribute('data-cap-hover', '1'));
-  }, async n => { const chip = page.locator(CHIP).nth(1); await rectOf(n, 'chip', chip); await rectOf(n, 'card', chip.locator('[role="tooltip"]'));
-    await locate(n, [['card_filename', 'milestone_first_clock_spectroscopy.md', TIP], ['card_snippet_18MHz', '18 MHz (not re-calibrated yet', TIP]]); });
-  await openSource('src-open-2', Q, 1, 'The wavemeter offset of about 18 MHz', [['passage_18MHz', 'The wavemeter offset of about 18 MHz'],
-    ['passage_18MHz_full', 'The wavemeter offset of about 18 MHz (not re-calibrated yet, see Noa\'s handover) was a problem: we first scanned in the wrong range.'], ['doc_title', '# Milestone']]);
   await openSource('ule-open-sop', ULE, 2, 'Zero-crossing temperature setpoint: 28.5 C.', [['setpoint_28_5', 'Zero-crossing temperature setpoint: 28.5 C.'], ['doc_title', '# SOP: ULE reference cavity temperature stabilization'], ['sop_date', 'Date: 14.05.2025'], ['version_v1', 'Version: v1']]);
   await openSource('ule-open-report', ULE, 0, 'The new zero-crossing is **31.2 C**', [['new_31_2_sentence', 'The new zero-crossing is **31.2 C**'], ['above_sop_28_5', 'which gives 28.5 C'], ['use_31_2_not_sop', 'Until the SOP is updated, use 31.2 C, not the SOP value.'], ['doc_title', '# Report: ULE zero-crossing re-measurement 2026']]);
   await shotC('contradictions', async () => { await page.goto(BASE + '/librarian/contradictions', { waitUntil: 'networkidle' }); await page.waitForTimeout(1500); },
     async n => { await locate(n, [['title', 'סתירות בין מקורות'], ['topic', 'ULE reference cavity · Zero-crossing temperature setpoint'],
       ['quote_sop_28_5', 'Zero-crossing temperature setpoint: 28.5 C.'], ['quote_report_31_2', 'The new zero-crossing is 31.2 C'],
       ['value_28_5', '28.5 C'], ['card_a_title', 'sop_ule_cavity_temperature_v1.md'], ['card_b_title', 'report_ule_zero_crossing_2026.md'], ['rule_button_b', 'מקור ב צודק']]); });
+  // Equipment list (run with NONAME=1 on both sides: no holders, no "added by"); coords of the ULE row.
+  await shotC('equipment-noname', async () => { await page.goto(BASE + '/equipment', { waitUntil: 'networkidle' }); await page.waitForTimeout(1500); },
+    async n => { await locate(n, [['ule_row_name', 'ULE reference cavity'], ['toptica_399_name', 'Toptica DL pro HP 399'], ['comb_name', 'Menlo FC1500 frequency comb'], ['location_lab_016', 'Lab 016'], ['location_lab_014', 'Lab 014']]);
+      const row = page.locator('text=ULE reference cavity').first().locator('xpath=ancestor::tr[1]');
+      if (await row.count()) await rectOf(n, 'ule_row', row); });
   // other real pages
   for (const [name, url] of [['page-library', '/library'], ['page-lab-health', '/lab-health'], ['page-contradictions', '/librarian/contradictions'], ['page-email', '/email']])
     await shotC(name, async () => { await page.goto(BASE + url, { waitUntil: 'networkidle' }); await page.waitForTimeout(2500); },
