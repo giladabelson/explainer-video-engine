@@ -130,17 +130,17 @@ export async function setup(ctx) {
 
   // ---- screenshots ----
   S.lib = shot(root, 'library.jpg');
-  S.libIn = highlight(S.lib, 0.168, 0.25, 0.992, 0.345);
+  S.libIn = highlight(S.lib, 0.17, 0.252, 0.988, 0.343);
   S.libHi = highlight(S.lib, 0.168, 0.478, 0.992, 0.995);
   S.typed = shot(root, 'chat-typed.jpg');
   S.mask = div('typemask', '', S.typed.cam); S.caret = div('caret', '', S.typed.cam);
   S.top = shot(root, 'chat-top.jpg');
   S.topHi = highlight(S.top, 0.276, 0.382, 0.735, 0.438);
   S.src = shot(root, 'chat-source.jpg');
-  S.cardHi = highlight(S.src, 0.288, 0.586, 0.471, 0.674);   // the passage in the source card
+  S.cardHi = highlight(S.src, 0.288, 0.586, 0.471, 0.664);   // the passage in the source card
   S.chipHi = highlight(S.src, 0.283, 0.703, 0.424, 0.733);   // source tab 1: the file name
   S.logs = shot(root, 'logs.jpg');
-  S.logsHi = highlight(S.logs, 0.183, 0.556, 0.807, 0.708);
+  S.logsHi = highlight(S.logs, 0.183, 0.573, 0.807, 0.73);
   S.graph = shot(root, 'graph.jpg', 'graphshot');
   S.ring = div('hi', '', S.graph.cam); Object.assign(S.ring.style, { borderRadius: '50%', boxShadow: 'none' });
 
@@ -168,7 +168,7 @@ export async function setup(ctx) {
   for (const s of ctx.tj.sentences) {
     if (s.beat === 'close') continue;
     const d = div('hl ' + place[s.beat], s.show, root);
-    if (s.beat === 'trust') { d.style.top = s.i ? '232px' : '150px'; if (s.i) d.classList.add('sub'); }
+    if (s.beat === 'trust') { d.style.top = s.i ? '292px' : '210px'; if (s.i) d.classList.add('sub'); }
     S.lines.push({ d, s });
   }
   const cs = ctx.tj.sentences.filter(s => s.beat === 'close');
@@ -253,7 +253,7 @@ export function render(t, ctx) {
   // ---- ask: typed question, answer, source ----
   const tyO = fade(t, A0, A0 + 5.9, 0.45); op(S.typed.el, tyO);
   if (tyO > 0) {
-    setCam(S.typed, 1 + 0.30 * easeInOut(prog(t, A0, A0 + 5.9)), 0.36, 0.89);
+    setCam(S.typed, 1 + 0.65 * easeInOut(prog(t, A0, A0 + 4.0)) + 0.03 * prog(t, A0 + 4.0, A0 + 5.9), 0.48, 0.9);
     // question types in: a mask in the input's colour slides right, caret on its edge
     const x0 = 0.247, x1 = 0.445, y0 = 0.874, y1 = 0.908, p = prog(t, A0 + 0.9, A0 + 3.6);
     const xm = lerp(x0, x1 + 0.005, p);
@@ -263,7 +263,7 @@ export function render(t, ctx) {
     op(S.caret, (t > A0 + 0.5 && t < A0 + 4.6 && Math.floor(t * 2.4) % 2 === 0) || (p > 0 && p < 1) ? 1 : 0);
   }
   const tpO = fade(t, A0 + 5.4, A0 + 11.0, 0.45); op(S.top.el, tpO);
-  if (tpO > 0) { setCam(S.top, 1 + 0.30 * easeInOut(prog(t, A0 + 5.4, A0 + 11.0)), 0.5, 0.40); drawHi(S.topHi, t, A0 + 7.0, A0 + 11.0, 0.45); }
+  if (tpO > 0) { setCam(S.top, 1 + 0.65 * easeInOut(prog(t, A0 + 5.4, A0 + 8.0)) + 0.04 * prog(t, A0 + 8.0, A0 + 11.0), 0.48, 0.28); drawHi(S.topHi, t, A0 + 7.0, A0 + 11.0, 0.45); }
   const srO = fade(t, A0 + 10.6, B0 + 0.4, 0.45); op(S.src.el, srO);
   if (srO > 0) {
     // push to the source card, a deliberate still hold to read it (stillOk 13.6-17.2), then ease on
@@ -273,15 +273,15 @@ export function render(t, ctx) {
     const fx = 0.294, fy = 0.774, Hh = S.src.h;
     setCam(S.src, k, fx, fy);
     const yAt = f => Hh * (k * f - (k - 1) * fy);
-    const top = yAt(0.586) - 12, bot = yAt(0.736) + 14;
+    const top = yAt(0.586) - 12, bot = yAt(0.736) + 14, lift = -80;
     S.src.el.style.clipPath = `inset(${top.toFixed(1)}px 0 ${(Hh - bot).toFixed(1)}px 0 round 16px)`;
-    S.src.el.style.transform = `translateY(${(Hh / 2 - (top + bot) / 2).toFixed(1)}px)`;
+    S.src.el.style.transform = `translateY(${(Hh / 2 - (top + bot) / 2 + lift).toFixed(1)}px)`;
     drawHi(S.cardHi, t, A0 + 12.2, B0 + 0.4, 0); drawHi(S.chipHi, t, A0 + 12.8, B0 + 0.4, 0);
   }
 
   // ---- builds: a log entry, then the graph ----
   const lgO = fade(t, B0, B0 + 5.6, 0.45); op(S.logs.el, lgO);
-  if (lgO > 0) { setCam(S.logs, 1 + 0.75 * easeInOut(prog(t, B0 + 0.3, B0 + 3.0)) + 0.04 * prog(t, B0 + 3.0, B0 + 5.6), 0.42, 0.63); drawHi(S.logsHi, t, B0 + 1.4, B0 + 5.6, 0.45); }
+  if (lgO > 0) { setCam(S.logs, 1 + 0.6 * easeInOut(prog(t, B0 + 0.3, B0 + 3.0)) + 0.04 * prog(t, B0 + 3.0, B0 + 5.6), 0.493, 0.9); drawHi(S.logsHi, t, B0 + 1.4, B0 + 5.6, 0.45); }
   const grO = fade(t, B0 + 5.0, R0 + 0.4, 0.45); op(S.graph.el, grO);
   if (grO > 0) {
     setCam(S.graph, 1 + 0.14 * easeInOut(prog(t, B0 + 5.0, R0 + 0.4)), 0.42, 0.42);

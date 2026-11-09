@@ -29,9 +29,9 @@ svg.graph circle { fill: #1c222c; stroke: #5d6b7d; stroke-width: 1.75; }
 svg.graph circle.ac { stroke: var(--accent); fill: #13262a; }
 
 /* icon node (Lucide, stroke 1.75) */
-.node { position: absolute; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%;
+.node { position: absolute; width: 116px; height: 116px; margin: -58px 0 0 -58px; border-radius: 50%;
   background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; will-change: transform, opacity; }
-.node svg { width: 40px; height: 40px; stroke: var(--accent); fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.node svg { width: 50px; height: 50px; stroke: var(--accent); fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .node.dim svg { stroke: var(--muted); }
 
 /* email card (fresh beat) */
@@ -54,11 +54,11 @@ svg.graph circle.ac { stroke: var(--accent); fill: #13262a; }
 .caret { position: absolute; width: 3px; background: var(--accent); }
 
 /* labs side by side (trust) */
-.lab { position: absolute; top: 330px; width: 560px; height: 420px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+.lab { position: absolute; top: 400px; width: 560px; height: 420px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
 .lab .nm { position: absolute; left: 28px; top: 22px; font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 26px; color: var(--text); }
 .lab .nm.mut { color: var(--muted); }
-.wall { position: absolute; left: 958px; top: 300px; width: 4px; height: 480px; border-radius: 2px; background: #2a3240; }
-.shield { position: absolute; left: 960px; top: 540px; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%;
+.wall { position: absolute; left: 958px; top: 370px; width: 4px; height: 480px; border-radius: 2px; background: #2a3240; }
+.shield { position: absolute; left: 960px; top: 610px; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%;
   background: #0f1117; border: 1px solid var(--line); display: grid; place-items: center; }
 .shield svg { width: 54px; height: 54px; stroke: var(--accent); fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 

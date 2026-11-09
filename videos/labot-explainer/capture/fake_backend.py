@@ -35,6 +35,8 @@ def entry(e):
 
 
 ENTRIES = sorted((entry(e) for e in journal), key=lambda x: x["created_at"], reverse=True)
+if __import__("os").environ.get("EN_ONLY") == "1":   # English-only feed for an English video (subset of the same real entries)
+    ENTRIES = [e for e in ENTRIES if not re.search("[\u0590-\u05FF]", e["text"])]
 
 
 class H(BaseHTTPRequestHandler):
