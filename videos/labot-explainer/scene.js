@@ -137,8 +137,8 @@ export async function setup(ctx) {
   S.top = shot(root, 'chat-top.jpg');
   S.topHi = highlight(S.top, 0.276, 0.382, 0.735, 0.438);
   S.src = shot(root, 'chat-source.jpg');
-  S.cardHi = highlight(S.src, 0.283, 0.522, 0.476, 0.70);
-  S.chipHi = highlight(S.src, 0.288, 0.586, 0.471, 0.674);
+  S.cardHi = highlight(S.src, 0.288, 0.586, 0.471, 0.674);   // the passage in the source card
+  S.chipHi = highlight(S.src, 0.283, 0.703, 0.424, 0.733);   // source tab 1: the file name
   S.logs = shot(root, 'logs.jpg');
   S.logsHi = highlight(S.logs, 0.183, 0.556, 0.807, 0.708);
   S.graph = shot(root, 'graph.jpg', 'graphshot');
@@ -267,9 +267,16 @@ export function render(t, ctx) {
   const srO = fade(t, A0 + 10.6, B0 + 0.4, 0.45); op(S.src.el, srO);
   if (srO > 0) {
     // push to the source card, a deliberate still hold to read it (stillOk 13.6-17.2), then ease on
-    const k = 1 + 0.85 * easeInOut(prog(t, A0 + 10.6, A0 + 13.6)) + 0.03 * easeIn(prog(t, A0 + 17.2, B0 + 0.4));
-    setCam(S.src, k, 0.38, 0.61);
-    drawHi(S.cardHi, t, A0 + 12.0, B0 + 0.4, 0.5); drawHi(S.chipHi, t, A0 + 13.0, B0 + 0.4, 0);
+    // Framing only (the screen itself is untouched): the frame is cropped to a band from the passage down to
+    // the source tabs, so the card's meta row (type, page, relevance score) stays out of shot at every zoom.
+    const k = 1.6 + 0.8 * easeInOut(prog(t, A0 + 10.6, A0 + 13.6)) + 0.04 * easeIn(prog(t, A0 + 17.2, B0 + 0.4));
+    const fx = 0.294, fy = 0.774, Hh = S.src.h;
+    setCam(S.src, k, fx, fy);
+    const yAt = f => Hh * (k * f - (k - 1) * fy);
+    const top = yAt(0.586) - 12, bot = yAt(0.736) + 14;
+    S.src.el.style.clipPath = `inset(${top.toFixed(1)}px 0 ${(Hh - bot).toFixed(1)}px 0 round 16px)`;
+    S.src.el.style.transform = `translateY(${(Hh / 2 - (top + bot) / 2).toFixed(1)}px)`;
+    drawHi(S.cardHi, t, A0 + 12.2, B0 + 0.4, 0); drawHi(S.chipHi, t, A0 + 12.8, B0 + 0.4, 0);
   }
 
   // ---- builds: a log entry, then the graph ----
