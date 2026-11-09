@@ -27,3 +27,8 @@ Hard rules for the video (owner + work order):
   no emojis, no em dashes, no "protocols" framing, no over-claims ("every", "always", "anything").
 - Owner feedback so far: v1 was "depressing, slow, looks like an astronomy video"; wants energetic, inviting, makes people want to try.
   Letters must not shimmer/vibrate. No transition whoosh sounds. Opening line is the owner's: "Your student graduated? Their knowledge doesn't leave your lab."
+
+## Owner rule added 2026-11-09
+No person names in the video: no names in questions, captions, highlights or file chips. Names that sit small in a real
+screenshot must be cropped out. The demo question is now "What temperature should the ULE cavity be at?" (answer 31.2 C;
+the SOP's 28.5 C is outdated). The knowledge graph was cut after round 1 (unlabeled dots read as "astronomy").

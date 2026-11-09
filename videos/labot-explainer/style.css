@@ -71,7 +71,7 @@
 
 .qstrip { position: absolute; left: 0; right: 0; top: 0; height: 104px; z-index: 2; }
 
-.sepline { position: absolute; left: 0; right: 0; top: 735px; text-align: center; font-family: 'Inter', sans-serif; font-weight: 500;
-  font-size: 30px; color: #3E4C57; }
+.sepline { position: absolute; left: 0; right: 0; top: 735px; text-align: center; font-family: 'Inter', sans-serif; font-weight: 600;
+  font-size: 38px; color: #23303A; }
 /* crisp text: pixel-snapped type layers */
 .kt { -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
