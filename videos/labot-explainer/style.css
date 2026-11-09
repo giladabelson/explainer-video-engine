@@ -5,7 +5,7 @@
 .layer { position: absolute; inset: 0; overflow: hidden; }
 
 /* living background: soft blurred blobs + faint dot grid */
-.blob { position: absolute; border-radius: 50%; filter: blur(90px); will-change: transform; }
+.blob { position: absolute; border-radius: 50%; filter: blur(110px); will-change: transform; }
 .grid { position: absolute; inset: -40px; background-image: radial-gradient(rgba(15,17,23,0.10) 1.2px, transparent 1.4px);
   background-size: 34px 34px; will-change: transform; }
 
@@ -14,9 +14,9 @@
   color: var(--ink); }
 .kt .w { display: inline-block; white-space: pre; will-change: transform, opacity, filter; }
 .kt .ac { color: var(--accent-ink); }
-.kt.center { left: 0; right: 0; top: 50%; text-align: center; font-size: 128px; }
+.kt.center { left: 360px; right: 360px; top: 50%; text-align: center; font-size: 124px; }
 .kt.left { left: 110px; width: 720px; top: 50%; font-size: 92px; }
-.kt.top { left: 0; right: 0; top: 96px; text-align: center; font-size: 84px; }
+.kt.top { left: 0; right: 0; top: 150px; text-align: center; font-size: 76px; }
 
 /* real-file chips */
 .chip { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 14px;

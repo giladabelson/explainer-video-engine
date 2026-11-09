@@ -163,7 +163,7 @@ export async function setup(ctx) {
 
   // kinetic lines
   const place = { hook: 'center', ask: 'left', files: 'left', logs: 'left', onboard: 'left', trust: 'top' };
-  S.lines = tj.sentences.filter(s => s.beat !== 'cta').map((s, i) => kline(root, s, place[s.beat], i === 0 ? 0.75 : 0));
+  S.lines = tj.sentences.filter(s => s.beat !== 'cta').map((s, i) => kline(root, s, s.beat === 'ask' && s.i === 1 ? 'top' : place[s.beat], i === 0 ? 0.75 : 0));
 
   await Promise.all([...root.querySelectorAll('img')].map(i => i.decode()));
   const im = S.typed.cam.querySelector('img'); S.mask.style.background = sample(im, 0.6, 0.892);
@@ -172,7 +172,7 @@ export async function setup(ctx) {
 
 export function render(t, ctx) {
   const T = S.T, st = id => T.beat(id).start;
-  const A0 = st('ask'), F0 = st('files'), L0 = st('logs'), O0 = st('onboard'), R0 = st('trust'), C0 = st('cta'), END = T.duration;
+  const A0 = st('ask'), F0 = st('files'), L0 = st('logs'), R0 = st('trust'), C0 = st('cta'), END = T.duration, O0 = 1e9;
 
   // ---- background: slow drifting blobs + grid parallax ----
   const bp = [[0.22, 0.30, 0.11, 0.07], [0.78, 0.72, 0.09, 0.13], [0.62, 0.18, 0.07, 0.10]];
@@ -196,7 +196,7 @@ export function render(t, ctx) {
 
   // ---- ask: prompt card arrives, question types, answer drops on the beat, push to the source ----
   const settle = eIn(P(t, A0 - 0.3, 1.3)), drift = Math.sin(t * 0.5) * 1.2;
-  const side = eMove(P(t, A0 + 3.7, 0.7));     // slides right to make room for the line
+  const side = 1;     // card on the right from the start, the line on the left
   const askPose = (o) => ({ x: lerp(0, 330, side), y: lerp(160, 0, settle) + 20 * side, rx: lerp(16, 6, settle) + drift * 0.3, ry: lerp(-18, -8, settle) - 4 * side + drift,
     s: lerp(0.86, 1, settle) * lerp(1, 0.70, side), o });
   if (t < A0 + 4.2) {
@@ -210,26 +210,29 @@ export function render(t, ctx) {
     op(S.caret, (p > 0 && p < 1) || Math.floor(t * 2.4) % 2 === 0 ? 1 : 0);
   } else op(S.typed.el, 0);
   // answer (the music drops here)
-  if (t >= A0 + 3.9 && t < A0 + 7.3) {
+  if (t >= A0 + 3.9 && t < A0 + 6.95) {
     const pop = eLand(P(t, A0 + 3.95, 0.5));
-    pose(S.top, { ...askPose(1), s: askPose(1).s * lerp(0.94, 1, pop), o: 1 - clamp(P(t, A0 + 7.0, 0.2)) });
+    pose(S.top, { ...askPose(1), s: askPose(1).s * lerp(0.94, 1, pop), o: 1 });
     op(S.flash, 0.55 * (1 - P(t, A0 + 3.95, 0.25)));
-    setCam(S.top, 1 + 0.55 * eMove(P(t, A0 + 4.0, 1.0)) + 0.05 * P(t, A0 + 5.0, 2.3), 0.48, 0.3);
-    const rv = eMove(P(t, A0 + 4.05, 1.4));   // answer streams in top to bottom
-    Object.assign(S.reveal.style, { left: '25.8%', width: '49%', top: (lerp(0.19, 0.84, rv) * 100) + '%', height: ((0.84 - lerp(0.19, 0.84, rv)) * 100 + 0.1) + '%' });
-    op(S.reveal, rv < 1 ? 1 : 0);
+    setCam(S.top, 1 + 0.9 * eMove(P(t, A0 + 4.0, 0.9)) + 0.05 * P(t, A0 + 4.9, 2.1), 0.5, 0.46);
+    const step = Math.max(0, Math.floor((t - A0 - 4.1) / 0.125));   // one line per 16th note
+    const rtop = Math.min(0.85, 0.375 + 0.0262 * step);
+    Object.assign(S.reveal.style, { left: '25.8%', width: '49%', top: (rtop * 100) + '%', height: ((0.86 - rtop) * 100) + '%' });
+    op(S.reveal, rtop < 0.85 ? 1 : 0);
     drawHi(S.topHi, t, A0 + 5.4, A0 + 7.2, 0.35);
   } else op(S.top.el, 0);
   // source: zoom-through into a band with the passage and the file tab (the card's score row stays out of shot)
   if (t >= A0 + 6.9 && t < F0 + 0.5) {
-    const z = eIn(P(t, A0 + 6.9, 0.7));
-    const k = 2.0 + 0.4 * eMove(P(t, A0 + 6.9, 1.4)) + 0.05 * P(t, A0 + 8.3, 3.7);
-    const fx = 0.294, fy = 0.774, Hh = 838; setCam(S.src, k, fx, fy);
+    const z = eIn(P(t, A0 + 6.9, 0.45));
+    const k = 2.5 + 0.2 * eMove(P(t, A0 + 6.9, 1.2)) + 0.04 * P(t, A0 + 8.1, 3.9);
+    const fx = 0.423, fy = 0.774, Hh = 838; setCam(S.src, k, fx, fy);
     const yAt = f => Hh * (k * f - (k - 1) * fy), top = yAt(0.586) - 14, bot = yAt(0.736) + 16;
     S.src.el.style.clipPath = `inset(${top.toFixed(1)}px 0 ${(Hh - bot).toFixed(1)}px 0 round 20px)`;
-    const base = { x: 330, y: (Hh / 2 - (top + bot) / 2) * 0.70, rx: 4 + drift * 0.3, ry: -10 + drift, s: 0.70 * lerp(1.25, 1, z), o: clamp(P(t, A0 + 6.9, 0.2)), blur: 14 * (1 - z) };
+    const yOff = Hh / 2 - (top + bot) / 2 + 60;
+    const base = { x: 0, y: yOff, rx: 3 + drift * 0.3, ry: -3 + drift * 0.6, s: lerp(1.12, 1, z), o: clamp(P(t, A0 + 6.9, 0.08)) };
     pose(S.src, t >= F0 - 0.05 ? whip(t, F0 - 0.05, -1, false, base) : base);
-    drawHi(S.passHi, t, A0 + 7.9, F0 + 0.5); drawHi(S.tabHi, t, A0 + 8.4, F0 + 0.5);
+    S.tab = [290 + (k * 0.30 - (k - 1) * fx) * 1340, 540 + yOff + yAt(0.722) - 419];
+    drawHi(S.passHi, t, A0 + 7.6, F0 + 0.5); drawHi(S.tabHi, t, A0 + 8.6, F0 + 0.5);
   } else op(S.src.el, 0);
 
   // ---- files: library whips in, real file chips fly into it ----
@@ -239,26 +242,25 @@ export function render(t, ctx) {
     if (t >= L0 - 0.05) p = whip(t, L0 - 0.05, -1, false, base);
     pose(S.lib, p);
     setCam(S.lib, 1 + 0.25 * eMove(P(t, F0 + 0.5, 4.5)), 0.6, 0.75);
-    drawHi(S.libHi, t, F0 + 2.6, L0, 0.3);
+    drawHi(S.libHi, t, F0 + 1.8, L0, 0.3);
   } else op(S.lib.el, 0);
   S.fly.forEach((c, i) => {
-    const a = F0 + 0.7 + i * 0.18, p = eMove(P(t, a, 0.75));
+    const a = F0 + 0.4 + i * 0.13, p = eMove(P(t, a, 0.7));
     const x0 = 120 + i * 70, y0 = 1180, x1 = 1110 + (i % 2) * 120, y1 = 600 + (i % 3) * 40;
     op(c, t >= a - 0.01 && p < 1 ? Math.min(1, 1.6 * (1 - p) + 0.2) : 0);
     c.style.transform = `translate(${lerp(x0, x1, p).toFixed(1)}px,${(lerp(y0, y1, p) - Math.sin(Math.PI * p) * 60).toFixed(1)}px) scale(${lerp(1, 0.35, p).toFixed(3)}) rotate(${(lerp(-6, 4, p)).toFixed(1)}deg)`;
   });
 
   // ---- logs: a log entry, then zoom-through into the knowledge graph ----
-  if (t >= L0 - 0.1 && t < O0 + 0.5) {
+  if (t >= L0 - 0.1 && t < R0 + 0.5) {
     const base = { x: 330, y: 10, rx: 6 + drift * 0.3, ry: -9 + drift, s: 0.70 };
     let p = whip(t, L0 - 0.1, 1, true, base);
-    const zt = eOut(P(t, L0 + 3.8, 0.45));     // zoom through toward the camera
-    p = { ...p, s: p.s * (1 + 1.6 * zt), o: p.o * (1 - zt), blur: (p.blur || 0) + 18 * zt };
+    if (t >= R0 - 0.05) p = whip(t, R0 - 0.05, -1, false, base);
     pose(S.logs, p);
     setCam(S.logs, 1 + 0.6 * eMove(P(t, L0 + 0.2, 1.4)) + 0.03 * P(t, L0 + 1.6, 2.2), 0.493, 0.9);
-    drawHi(S.logsHi, t, L0 + 1.2, L0 + 4.0, 0.4);
+    drawHi(S.logsHi, t, L0 + 1.0, R0, 0.4);
   } else op(S.logs.el, 0);
-  if (t >= L0 + 3.9 && t < O0 + 0.5) {
+  if (false) {
     const z = eIn(P(t, L0 + 3.9, 0.9));
     let p = { x: 0, y: 10, rx: 5 + drift * 0.3, ry: drift, s: lerp(0.55, 0.9, z), o: clamp(P(t, L0 + 3.9, 0.2)), blur: 16 * (1 - z) };
     if (t >= O0 - 0.05) p = whip(t, O0 - 0.05, -1, false, p);
@@ -270,7 +272,7 @@ export function render(t, ctx) {
   } else op(S.graph.el, 0);
 
   // ---- onboard: a new student's first question (cursor picks a suggested question) ----
-  if (t >= O0 - 0.1 && t < R0 + 0.5) {
+  if (false) {
     const base = { x: 330, y: 10, rx: 6 + drift * 0.3, ry: -9 + drift, s: 0.70 };
     let p = whip(t, O0 - 0.1, 1, true, base);
     if (t >= R0 - 0.05) p = whip(t, R0 - 0.05, -1, false, base);
@@ -286,9 +288,9 @@ export function render(t, ctx) {
     op(d, trIn ? clamp(P(t, R0 + 0.15 + k * 0.12, 0.2)) * (1 - out) : 0);
     d.style.transform = `translate(${((k ? 1 : -1) * (1 - p) * 260).toFixed(1)}px,${(Math.sin(t * 1.2 + k * 2) * 5 + out * 40).toFixed(1)}px)`;
   });
-  const wp = eIn(P(t, R0 + 0.9, 0.5)), sp = eLand(P(t, R0 + 1.4, 0.5)), tout = 1 - eOut(P(t, C0 - 0.3, 0.35));
+  const wp = eIn(P(t, R0 + 0.3, 0.4)), sp = eLand(P(t, R0 + 0.6, 0.5)), tout = 1 - eOut(P(t, C0 - 0.3, 0.35));
   op(S.wall, trIn ? wp * tout : 0); S.wall.style.transform = `scaleY(${wp.toFixed(3)})`;
-  op(S.shield, trIn ? clamp(P(t, R0 + 1.4, 0.15)) * tout : 0); S.shield.style.transform = `scale(${(0.6 + 0.4 * sp).toFixed(3)})`;
+  op(S.shield, trIn ? clamp(P(t, R0 + 0.6, 0.15)) * tout : 0); S.shield.style.transform = `scale(${(0.6 + 0.4 * sp).toFixed(3)})`;
 
   // ---- CTA: logo hit, tagline, button pressed by the cursor, contact ----
   const lp = eIn(P(t, C0, 0.9));
@@ -297,7 +299,7 @@ export function render(t, ctx) {
   S.logo.style.filter = `blur(${((1 - lp) * 18).toFixed(1)}px)`;
   const [c0, c1, c2] = S.cs;
   const tg = eIn(P(t, c0.start, 0.8)); op(S.tag, t >= c0.start ? tg : 0); S.tag.style.transform = `translateY(${((1 - tg) * 30).toFixed(1)}px)`; S.tag.style.filter = `blur(${((1 - tg) * 10).toFixed(1)}px)`;
-  const bt = eLand(P(t, c1.start, 0.6)), press = Math.sin(Math.PI * P(t, C0 + 3.4, 0.16));
+  const bt = eLand(P(t, c1.start, 0.6)), press = Math.sin(Math.PI * P(t, C0 + 3.0, 0.16));
   op(S.btn, t >= c1.start ? clamp(P(t, c1.start, 0.2)) : 0);
   S.btn.style.transform = `translateX(-50%) scale(${(lerp(0.7, 1, bt) - 0.04 * press).toFixed(4)})`;
   const ct = eIn(P(t, c2.start, 0.8)); op(S.contact, t >= c2.start ? ct : 0); S.contact.style.transform = `translateY(${((1 - ct) * 20).toFixed(1)}px)`;
@@ -305,9 +307,9 @@ export function render(t, ctx) {
   // ---- cursor: onboard click (suggested question) and CTA click (button) ----
   let cur = null, clickT = null;
   const curve = (a, b, c, p) => [lerp(lerp(a[0], c[0], p), lerp(c[0], b[0], p), p), lerp(lerp(a[1], c[1], p), lerp(c[1], b[1], p), p)];
-  if (t >= O0 + 0.9 && t < R0 - 0.1) { const p = eMove(P(t, O0 + 1.0, 1.4)); cur = curve([1700, 980], [1225, 553], [1600, 640], p); clickT = O0 + 2.5; }
-  if (t >= C0 + 1.9 && t < END) { const p = eMove(P(t, C0 + 2.0, 1.3)); cur = curve([1500, 1000], [1010, 650], [1400, 700], p); clickT = C0 + 3.4; }
-  op(S.cursor, cur ? 1 : 0);
+  if (t >= A0 + 7.5 && t < F0 - 0.1 && S.tab) { const p = eMove(P(t, A0 + 7.6, 0.9)); cur = curve([1500, 1000], S.tab, [1300, 760], p); clickT = A0 + 8.6; }
+  if (t >= C0 + 1.8 && t < END) { const p = eMove(P(t, C0 + 1.9, 1.0)); cur = curve([1560, 980], [1262, 686], [1500, 760], p); clickT = C0 + 3.0; }
+  op(S.cursor, cur ? clamp((t - (clickT - 1.1)) / 0.15) : 0);
   if (cur) {
     const press2 = Math.sin(Math.PI * P(t, clickT, 0.08));
     S.cursor.style.transform = `translate(${cur[0].toFixed(1)}px,${cur[1].toFixed(1)}px) scale(${(1 - 0.1 * press2).toFixed(3)})`;

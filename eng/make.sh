@@ -26,7 +26,7 @@ POST_DEFAULT="format=gbrp,split=2[a][b];[b]curves=all='0/0 0.45/0 1/1',gblur=sig
 # a video's theme.json may pick "post": "clean" (UI screenshots, sharp text: no glow, light vignette, faint grain)
 POST="$POST_DEFAULT"
 if [ -f "$VD/theme.json" ] && [ "$(python3 -c "import json;print(json.load(open('$VD/theme.json')).get('post','default'))")" = "clean" ]; then
-  POST="vignette=angle=PI/5.5,noise=c0s=2:allf=t,format=yuv420p"
+  POST="vignette=angle=PI/9,noise=c0s=2:allf=t,format=yuv420p"
 fi
 echo "== post + mux"
 ffmpeg -v error -stats -y -framerate 30 -i "$B/frames/f_%05d.jpg" -i "$B/mix.wav" \

@@ -1,10 +1,27 @@
 {
- "background": "#F5F8F7",
- "fonts": ["manrope", "inter", "jetbrains-mono"],
+ "background": "#F2F8F8",
+ "fonts": [
+  "manrope",
+  "inter",
+  "jetbrains-mono"
+ ],
  "stylesheet": "style.css",
- "css": {"--bg": "#F5F8F7", "--ink": "#0F1117", "--muted": "#5B6B78", "--accent": "#2EA9B0", "--accent-ink": "#17868D",
-         "--line": "rgba(15,17,23,0.09)"},
- "palette": {"teal": "#2EA9B0"},
+ "css": {
+  "--bg": "#F2F8F8",
+  "--ink": "#0F1117",
+  "--muted": "#5B6B78",
+  "--accent": "#2EA9B0",
+  "--accent-ink": "#17868D",
+  "--line": "rgba(15,17,23,0.09)"
+ },
+ "palette": {
+  "teal": "#2EA9B0"
+ },
  "post": "clean",
- "qa": {"brightness": [120, 235]}
+ "qa": {
+  "brightness": [
+   120,
+   235
+  ]
+ }
 }
