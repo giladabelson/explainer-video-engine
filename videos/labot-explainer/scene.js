@@ -300,7 +300,7 @@ export function render(t, ctx) {
   if (t >= G0 - 0.1 && t < C0 + 0.4) {
     const z = eIn(P(t, G0 - 0.1, 0.9));
     let p = { x: 0, y: 70, rx: lerp(10, 0, z), ry: 0, s: lerp(0.7, 0.92, z), o: clamp(P(t, G0 - 0.1, 0.15)) };
-    if (t >= C0 - 0.05) p = { ...p, o: 1 - clamp(P(t, C0 - 0.05, 0.25)) };
+    if (t >= C0 - 0.35) p = { ...p, o: 1 - clamp(P(t, C0 - 0.35, 0.3)) };
     pose(S.graph, p);
     setCam(S.graph, 1 + 0.6 * eMove(P(t, G0 + 0.6, 0.9)), 0.735, 0.43);
     const ph = ((t - G0 - 1.5) / 1.0) % 1, rs = 40 + 160 * eIn(Math.max(0, ph));
