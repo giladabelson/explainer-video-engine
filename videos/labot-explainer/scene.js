@@ -130,14 +130,15 @@ export async function setup(ctx) {
 
   // ---- screenshots ----
   S.lib = shot(root, 'library.jpg');
+  S.libIn = highlight(S.lib, 0.168, 0.25, 0.992, 0.345);
   S.libHi = highlight(S.lib, 0.168, 0.478, 0.992, 0.995);
   S.typed = shot(root, 'chat-typed.jpg');
   S.mask = div('typemask', '', S.typed.cam); S.caret = div('caret', '', S.typed.cam);
   S.top = shot(root, 'chat-top.jpg');
-  S.topHi = highlight(S.top, 0.272, 0.195, 0.735, 0.37);
+  S.topHi = highlight(S.top, 0.276, 0.382, 0.735, 0.438);
   S.src = shot(root, 'chat-source.jpg');
   S.cardHi = highlight(S.src, 0.283, 0.522, 0.476, 0.70);
-  S.chipHi = highlight(S.src, 0.283, 0.703, 0.424, 0.733);
+  S.chipHi = highlight(S.src, 0.288, 0.586, 0.471, 0.674);
   S.logs = shot(root, 'logs.jpg');
   S.logsHi = highlight(S.logs, 0.183, 0.556, 0.807, 0.708);
   S.graph = shot(root, 'graph.jpg', 'graphshot');
@@ -167,7 +168,7 @@ export async function setup(ctx) {
   for (const s of ctx.tj.sentences) {
     if (s.beat === 'close') continue;
     const d = div('hl ' + place[s.beat], s.show, root);
-    if (s.beat === 'trust') d.style.top = '150px';
+    if (s.beat === 'trust') { d.style.top = s.i ? '232px' : '150px'; if (s.i) d.classList.add('sub'); }
     S.lines.push({ d, s });
   }
   const cs = ctx.tj.sentences.filter(s => s.beat === 'close');
@@ -208,7 +209,7 @@ export function render(t, ctx) {
     const a = p.s.start, b = p.s.end;
     const pop = easeOut(prog(t, a, a + 0.5)), drift = easeIn(prog(t, b - 0.3, b + 2.6));
     let x = lerp(p.at[0], p.to[0], drift), y = lerp(p.at[1], p.to[1], drift) - (1 - pop) * 24, o = pop * (1 - drift);
-    if (t >= U0) { x = lerp(p.to[0], S.slots[i][0], back); y = lerp(p.to[1], S.slots[i][1], back); o = smooth(prog(t, U0 + 0.3, U0 + 0.9)); }
+    if (t >= U0) { x = lerp(p.to[0], S.slots[i][0], back); y = lerp(p.to[1], S.slots[i][1], back); o = smooth(prog(t, U0 + 0.3, U0 + 0.9)) * (1 - 0.85 * smooth(prog(t, U0 + 3.0, U0 + 3.8))); }
     if (t >= L0) o *= 1 - smooth(prog(t, L0, L0 + 0.6));
     if (t >= C0) { x = S.slots[i][0]; y = S.slots[i][1] + 260; o = 0.22 * smooth(prog(t, C0, C0 + 1.0)); }
     op(p.n, o); p.n.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(0.85 + 0.15 * pop).toFixed(3)})`;
@@ -224,7 +225,7 @@ export function render(t, ctx) {
   op(S.mailSt, closed); S.mail.style.filter = `grayscale(${closed}) brightness(${(1 - 0.35 * closed).toFixed(3)})`;
 
   // ---- graph (turn, dims under the logo; faint again in the close) ----
-  const gO = t < L0 ? smooth(prog(t, U0 + 0.4, U0 + 1.4)) * (1 - 0.6 * smooth(prog(t, U0 + 3.6, U0 + 4.4))) * (1 - smooth(prog(t, L0, L0 + 0.6)))
+  const gO = t < L0 ? smooth(prog(t, U0 + 0.4, U0 + 1.4)) * (1 - 0.85 * smooth(prog(t, U0 + 3.0, U0 + 3.8))) * (1 - smooth(prog(t, L0, L0 + 0.6)))
     : 0.22 * smooth(prog(t, C0, C0 + 1.0));
   op(S.gsvg, gO);
   if (gO > 0) {
@@ -237,7 +238,7 @@ export function render(t, ctx) {
 
   // ---- logo: turn reveal, then close ----
   let lo = 0, ly = 0, ls = 1;
-  if (t >= U0 + 3.6 && t < L0 + 0.6) { lo = smooth(prog(t, U0 + 3.6, U0 + 4.3)) * (1 - smooth(prog(t, L0, L0 + 0.5))); ls = lerp(0.96, 1, easeOut(prog(t, U0 + 3.6, U0 + 4.4))); ly = 200; }
+  if (t >= U0 + 3.3 && t < L0 + 0.6) { lo = smooth(prog(t, U0 + 3.3, U0 + 3.9)) * (1 - smooth(prog(t, L0, L0 + 0.5))); ls = lerp(0.96, 1, easeOut(prog(t, U0 + 3.6, U0 + 4.4))); ly = 200; }
   if (t >= C0) { lo = smooth(prog(t, C0 + 0.2, C0 + 0.9)); ls = lerp(0.96, 1, easeOut(prog(t, C0 + 0.2, C0 + 1.0))) + 0.012 * prog(t, C0 + 1, C0 + 5); ly = 0; }
   op(S.logo, lo); S.logo.style.transform = `translateY(${ly}px) scale(${ls.toFixed(4)})`;
 
@@ -246,7 +247,7 @@ export function render(t, ctx) {
   if (libO > 0) {
     S.lib.el.style.transform = `scale(${lerp(0.97, 1, easeOut(prog(t, L0 + 0.2, L0 + 1.0))).toFixed(4)})`;
     setCam(S.lib, 1 + 0.07 * easeInOut(prog(t, L0 + 0.2, A0 + 0.4)), 0.58, 0.74);
-    drawHi(S.libHi, t, L0 + 6.0, A0 + 0.2, 0.4);
+    drawHi(S.libIn, t, L0 + 1.6, L0 + 5.6, 0.4); drawHi(S.libHi, t, L0 + 6.0, A0 + 0.2, 0.4);
   }
 
   // ---- ask: typed question, answer, source ----
@@ -262,18 +263,18 @@ export function render(t, ctx) {
     op(S.caret, (t > A0 + 0.5 && t < A0 + 4.6 && Math.floor(t * 2.4) % 2 === 0) || (p > 0 && p < 1) ? 1 : 0);
   }
   const tpO = fade(t, A0 + 5.4, A0 + 11.0, 0.45); op(S.top.el, tpO);
-  if (tpO > 0) { setCam(S.top, 1 + 0.12 * easeInOut(prog(t, A0 + 5.4, A0 + 11.0)), 0.5, 0.26); drawHi(S.topHi, t, A0 + 7.0, A0 + 11.0, 0.35); }
+  if (tpO > 0) { setCam(S.top, 1 + 0.30 * easeInOut(prog(t, A0 + 5.4, A0 + 11.0)), 0.5, 0.40); drawHi(S.topHi, t, A0 + 7.0, A0 + 11.0, 0.45); }
   const srO = fade(t, A0 + 10.6, B0 + 0.4, 0.45); op(S.src.el, srO);
   if (srO > 0) {
     // push to the source card, a deliberate still hold to read it (stillOk 13.6-17.2), then ease on
-    const k = 1 + 0.48 * easeInOut(prog(t, A0 + 10.6, A0 + 13.6)) + 0.03 * easeIn(prog(t, A0 + 17.2, B0 + 0.4));
-    setCam(S.src, k, 0.37, 0.62);
-    drawHi(S.cardHi, t, A0 + 12.0, B0 + 0.4, 0.5); drawHi(S.chipHi, t, A0 + 12.5, B0 + 0.4, 0);
+    const k = 1 + 0.85 * easeInOut(prog(t, A0 + 10.6, A0 + 13.6)) + 0.03 * easeIn(prog(t, A0 + 17.2, B0 + 0.4));
+    setCam(S.src, k, 0.38, 0.61);
+    drawHi(S.cardHi, t, A0 + 12.0, B0 + 0.4, 0.5); drawHi(S.chipHi, t, A0 + 13.0, B0 + 0.4, 0);
   }
 
   // ---- builds: a log entry, then the graph ----
   const lgO = fade(t, B0, B0 + 5.6, 0.45); op(S.logs.el, lgO);
-  if (lgO > 0) { setCam(S.logs, 1 + 0.28 * easeInOut(prog(t, B0, B0 + 5.6)), 0.5, 0.63); drawHi(S.logsHi, t, B0 + 1.4, B0 + 5.6, 0.45); }
+  if (lgO > 0) { setCam(S.logs, 1 + 0.75 * easeInOut(prog(t, B0 + 0.3, B0 + 3.0)) + 0.04 * prog(t, B0 + 3.0, B0 + 5.6), 0.42, 0.63); drawHi(S.logsHi, t, B0 + 1.4, B0 + 5.6, 0.45); }
   const grO = fade(t, B0 + 5.0, R0 + 0.4, 0.45); op(S.graph.el, grO);
   if (grO > 0) {
     setCam(S.graph, 1 + 0.14 * easeInOut(prog(t, B0 + 5.0, R0 + 0.4)), 0.42, 0.42);
