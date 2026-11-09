@@ -2,7 +2,7 @@
 # make.sh - full pipeline for one video. Run from /home/claude/g2/video:
 #   bash eng/make.sh <name> [poster_s]          full build: tts -> audio -> render -> post -> mux -> poster -> qa
 #   bash eng/make.sh <name> --stills 1,8,15     tts + PNG stills only (check before the long render)
-# env: WORKERS (default 2), SKIP_RENDER=1 (reuse build/frames)
+# env: WORKERS (default 2), SKIP_RENDER=1 (reuse build/frames), NO_VO=1 (silent mode, see tts.py)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 NAME="${1:?usage: bash eng/make.sh <name> [poster_s | --stills t1,t2]}"
@@ -22,7 +22,12 @@ fi
 DUR=$(python3 -c "import json;print(json.load(open('$VD/timing.json'))['duration'])")
 
 # post-pass: glow computed in gbrp (screen blend of blurred highlights), vignette, light grain
-POST="format=gbrp,split=2[a][b];[b]curves=all='0/0 0.45/0 1/1',gblur=sigma=22[g];[a][g]blend=all_mode=screen:all_opacity=0.55,vignette=angle=PI/4.6,noise=c0s=5:c1s=5:c2s=5:allf=t,format=yuv420p"
+POST_DEFAULT="format=gbrp,split=2[a][b];[b]curves=all='0/0 0.45/0 1/1',gblur=sigma=22[g];[a][g]blend=all_mode=screen:all_opacity=0.55,vignette=angle=PI/4.6,noise=c0s=5:c1s=5:c2s=5:allf=t,format=yuv420p"
+# a video's theme.json may pick "post": "clean" (UI screenshots, sharp text: no glow, light vignette, faint grain)
+POST="$POST_DEFAULT"
+if [ -f "$VD/theme.json" ] && [ "$(python3 -c "import json;print(json.load(open('$VD/theme.json')).get('post','default'))")" = "clean" ]; then
+  POST="vignette=angle=PI/5.5,noise=c0s=2:allf=t,format=yuv420p"
+fi
 echo "== post + mux"
 ffmpeg -v error -stats -y -framerate 30 -i "$B/frames/f_%05d.jpg" -i "$B/mix.wav" \
   -filter_complex "[0:v]$POST[v]" -map "[v]" -map 1:a \

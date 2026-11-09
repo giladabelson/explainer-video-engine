@@ -106,3 +106,31 @@ Contact sheet every 4 s, freezedetect (n=0.0008, > 3 s outside `holds`), mean br
 `npm install three@0.170 katex@0.16 playwright-core` in eng/; `pip install kokoro-onnx soundfile --break-system-packages`;
 `eng/models/kokoro-v1.0.onnx` + `voices-v1.0.bin` from GitHub release `model-files-v1.0` of thewh1teagle/kokoro-onnx.
 Chrome: `/usr/bin/google-chrome` (override with `CHROME=`). GLSL: `patch` is reserved, do not use it as a name.
+
+## Silent mode (no voiceover) and per-video theme
+
+Turn on with `"voice": "none"` in script.json (or `NO_VO=1 bash eng/make.sh <name>`, or `tts.py --no-vo`).
+- Every beat needs `"duration"` (s). Sentences keep `"say"` (the line a later voiceover will speak) and may add
+  `"show"` (on-screen text, defaults to `say`), `"at"` / `"end"` (seconds from beat start; default: spread evenly).
+- `tts.py` synthesizes nothing; it lints and writes timing.json with `"voice": "none"`, `"subtitles": false`,
+  `sentences[].show`. Lint: each on-screen line must stay >= 0.4 s per word + 1 s; no em/en dashes, no emojis;
+  optional `"wordBudget": [lo, hi]` warns outside the range.
+- No burned subtitles: the text is part of the design in scene.js (read `ctx.tj.sentences[].show`).
+- `audio.py` skips ducking (nothing to duck under) and normalizes bed + sfx to -16 LUFS. `"music": "soft"`
+  (optional `musicRoot`, `musicBpm`) gives a calm chord + felt-piano bed instead of the space pad.
+- Intentional holds: beat `"stillOk": true` (whole beat) or `[[a, b], ...]` (s from beat start) are written to
+  timing.json `holds` and exempt from the frozen-frame check. All other QA checks are unchanged.
+- Voice later: drop `"voice": "none"` and the same script runs through Kokoro af_heart; each beat's `duration`
+  becomes its `minDur`, so scene.js timings that use `ctx.timing.beat(id)` keep working.
+
+`videos/<name>/theme.json` (optional; videos without it render exactly as before):
+```json
+{ "background": "#0f1117", "fonts": ["manrope", "inter", "jetbrains-mono"], "stylesheet": "style.css",
+  "css": { "--accent": "#2EA9B0" }, "palette": { "teal": "#2EA9B0" }, "post": "clean", "qa": { "brightness": [15, 50] } }
+```
+Fonts are loaded from `eng/node_modules/@fontsource/*` (no network) and the render fails if any weight did not load.
+`post: "clean"` replaces glow + strong vignette with a light vignette and faint grain (sharp UI text).
+`qa.brightness` sets the allowed mean-brightness range for this video (default 35-50).
+
+Tests: `bash tests/compat.sh baseline <dir>` (on the old engine) then `bash tests/compat.sh check <dir>`
+(existing videos byte-identical: timing, mix, stills, frames); `bash tests/silent.sh` (silent mode end to end).

@@ -1,0 +1,2 @@
+{"background": "#0f1117", "fonts": ["manrope", "inter", "jetbrains-mono"], "post": "clean",
+ "css": {"--accent": "#2EA9B0"}, "palette": {"teal": "#2EA9B0"}, "qa": {"brightness": [8, 60]}}

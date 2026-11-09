@@ -22,19 +22,24 @@ window.__err = null;
 window.addEventListener('error', e => { window.__err = String(e.message || e); });
 try {
   const tj = await (await fetch(`/videos/${name}/timing.json`, { cache: 'no-store' })).json();
+  // optional per-video theme (videos/<name>/theme.json): palette, background, local fonts, stylesheet
+  const thr = await fetch(`/videos/${name}/theme.json`, { cache: 'no-store' });
+  const theme = thr.ok ? await thr.json() : null;
+  if (theme) await lib.applyTheme(theme, name, document);
   const mod = await import(`/videos/${name}/scene.js?ts=${Date.now()}`);
   const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1); renderer.setSize(lib.W, lib.H, false);
-  renderer.setClearColor(0x060b1b, 1);
+  renderer.setClearColor(theme && theme.background ? theme.background : 0x060b1b, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
-  scene.background = lib.spaceBackground();
+  scene.background = theme && theme.background ? new THREE.Color(theme.background) : lib.spaceBackground();
   const camera = new THREE.PerspectiveCamera(40, lib.W / lib.H, 0.05, 500);
   lib.initOverlay(document);
   lib.initSubtitles(tj);
-  const ctx = { THREE, lib, renderer, scene, camera, tj, timing: new lib.Timing(tj), W: lib.W, H: lib.H, bg: document.getElementById('bg') };
+  const ctx = { THREE, lib, renderer, scene, camera, tj, theme, timing: new lib.Timing(tj), W: lib.W, H: lib.H, bg: document.getElementById('bg') };
   if (mod.setup) await mod.setup(ctx);
   await document.fonts.ready;
+  if (theme) await lib.checkFonts(theme);
   window.__duration = tj.duration;
   window.renderAt = async (t) => {
     mod.render(t, ctx);

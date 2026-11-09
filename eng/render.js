@@ -13,7 +13,8 @@ const opt = k => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1]
 if (!name) { console.error('usage: node eng/render.js <name> [--stills t1,t2] [--workers 2]'); process.exit(2); }
 const VD = path.join(ROOT, 'videos', name), BUILD = path.join(VD, 'build');
 const WORKERS = +(opt('workers') || 2), FPS = +(opt('fps') || 30), Q = +(opt('quality') || 92);
-const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
+const CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/opt/pw-browsers/chromium']
+  .find(p => fs.existsSync(p)) || '/usr/bin/google-chrome';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 

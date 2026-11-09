@@ -1,0 +1,10 @@
+{
+ "title": "Silent mode test", "voice": "none", "music": "soft", "wordBudget": [5, 40],
+ "beats": [
+  {"id": "a", "kind": "hook", "duration": 4.0,
+   "sentences": [{"say": "Every year, someone leaves your lab.", "at": 0.5, "end": 4.0}]},
+  {"id": "b", "kind": "summary", "duration": 4.5, "stillOk": [[0.5, 4.5]],
+   "sentences": [{"say": "Labot. Your lab's memory.", "show": "Labot. Your lab's memory.", "at": 0.4, "end": 4.5}],
+   "cues": [{"at": "0.4s", "sfx": "chime"}]}
+ ]
+}
