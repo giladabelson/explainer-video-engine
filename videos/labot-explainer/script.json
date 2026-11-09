@@ -1,212 +1,38 @@
 {
- "title": "Labot: your lab's memory",
- "kicker": "Labot explainer for professors",
+ "title": "Labot: ask your lab anything",
+ "kicker": "Labot product video v2",
  "voice": "none",
- "music": "soft",
- "musicRoot": 110,
- "musicBpm": 60,
- "sfxGain": 0.6,
- "wordBudget": [
-  100,
-  150
- ],
+ "music": "upbeat", "musicBpm": 120, "musicRoot": 130.81, "musicDrop": 10.0, "musicBreaks": [[34.0, 38.0]],
+ "wordBudget": [30, 80],
  "beats": [
-  {
-   "id": "hook",
-   "kind": "hook",
-   "duration": 6.0,
+  {"id": "hook", "kind": "hook", "duration": 6.0, "noWhoosh": true,
    "sentences": [
-    {
-     "say": "Every year, someone leaves your lab.",
-     "at": 1.2,
-     "end": 5.7
-    }
-   ]
-  },
-  {
-   "id": "pain",
-   "kind": "picture",
-   "duration": 16.0,
+    {"say": "Students graduate.", "at": 0.0, "end": 2.4},
+    {"say": "Their know-how doesn't have to.", "show": "Their know-how *doesn't have to.*", "at": 2.4, "end": 5.7}]},
+  {"id": "ask", "kind": "result", "duration": 12.0, "noWhoosh": true, "stillOk": [[9.0, 12.0]],
    "sentences": [
-    {
-     "say": "Why the laser is aligned this way.",
-     "at": 0.5,
-     "end": 4.4
-    },
-    {
-     "say": "How to fix the setup that drifts.",
-     "at": 4.4,
-     "end": 8.3
-    },
-    {
-     "say": "Months of vendor emails.",
-     "at": 8.3,
-     "end": 11.5
-    },
-    {
-     "say": "Notes no one else can read.",
-     "at": 11.5,
-     "end": 15.6
-    }
-   ]
-  },
-  {
-   "id": "fresh",
-   "kind": "picture",
-   "duration": 7.0,
-   "noWhoosh": true,
+    {"say": "Ask your lab anything.", "show": "Ask your lab *anything.*", "at": 3.9, "end": 7.0},
+    {"say": "Get the answer, with its source.", "show": "Get the answer, *with its source.*", "at": 7.2, "end": 11.9}],
+   "cues": [{"at": "0.0s", "sfx": "swoosh"}, {"at": "0.9s", "sfx": "typing"}, {"at": "1.9s", "sfx": "riser"},
+            {"at": "3.0s", "sfx": "click"}, {"at": "4.0s", "sfx": "hit"}, {"at": "6.85s", "sfx": "swoosh"},
+            {"at": "8.0s", "sfx": "pop"}, {"at": "8.5s", "sfx": "pop"}]},
+  {"id": "files", "kind": "result", "duration": 6.0, "noWhoosh": true,
+   "sentences": [{"say": "Your lab's files, logs and emails.", "show": "Your lab's *files, logs and emails.*", "at": 0.3, "end": 5.9}],
+   "cues": [{"at": "-0.2s", "sfx": "swoosh"}, {"at": "1.0s", "sfx": "pop"}, {"at": "1.5s", "sfx": "pop"}, {"at": "2.0s", "sfx": "pop"}]},
+  {"id": "logs", "kind": "result", "duration": 6.0, "noWhoosh": true,
+   "sentences": [{"say": "Every log entry becomes searchable.", "show": "Every log entry becomes *searchable.*", "at": 0.3, "end": 3.9}],
+   "cues": [{"at": "-0.2s", "sfx": "swoosh"}, {"at": "1.2s", "sfx": "pop"}, {"at": "3.8s", "sfx": "swoosh"}]},
+  {"id": "onboard", "kind": "result", "duration": 4.0, "noWhoosh": true,
+   "sentences": [{"say": "New students can ask on day one.", "show": "New students can ask *on day one.*", "at": 0.2, "end": 4.0}],
+   "cues": [{"at": "-0.2s", "sfx": "swoosh"}, {"at": "2.5s", "sfx": "click"}]},
+  {"id": "trust", "kind": "why", "duration": 4.0, "noWhoosh": true,
+   "sentences": [{"say": "Each lab's data stays separate.", "show": "Each lab's data *stays separate.*", "at": 0.3, "end": 4.0}],
+   "cues": [{"at": "-0.2s", "sfx": "swoosh"}, {"at": "1.4s", "sfx": "pop"}]},
+  {"id": "cta", "kind": "summary", "duration": 10.0, "noWhoosh": true, "stillOk": [[5.5, 10.0]],
    "sentences": [
-    {
-     "say": "Their university email closes.",
-     "at": 0.3,
-     "end": 3.2
-    },
-    {
-     "say": "The next student starts from zero.",
-     "at": 3.2,
-     "end": 6.8
-    }
-   ]
-  },
-  {
-   "id": "turn",
-   "kind": "twist",
-   "duration": 6.0,
-   "sentences": [
-    {
-     "say": "What if the lab remembered?",
-     "at": 0.6,
-     "end": 4.1
-    }
-   ],
-   "cues": [
-    {
-     "at": "3.7s",
-     "sfx": "chime"
-    }
-   ]
-  },
-  {
-   "id": "library",
-   "kind": "result",
-   "duration": 11.0,
-   "sentences": [
-    {
-     "say": "Everything your lab writes down, in one place.",
-     "at": 0.6,
-     "end": 5.6
-    },
-    {
-     "say": "Files, lab logs and shared emails, together.",
-     "at": 5.6,
-     "end": 10.8
-    }
-   ]
-  },
-  {
-   "id": "ask",
-   "kind": "result",
-   "duration": 18.0,
-   "noWhoosh": true,
-   "stillOk": [
-    [
-     13.6,
-     17.2
-    ]
-   ],
-   "sentences": [
-    {
-     "say": "Ask a question in plain language.",
-     "at": 0.5,
-     "end": 5.4
-    },
-    {
-     "say": "It answers from your lab's own files, with the source.",
-     "at": 5.4,
-     "end": 10.4
-    },
-    {
-     "say": "The file, and the passage it came from.",
-     "at": 10.8,
-     "end": 17.8
-    }
-   ],
-   "cues": [
-    {
-     "at": "12.2s",
-     "sfx": "chime"
-    }
-   ]
-  },
-  {
-   "id": "builds",
-   "kind": "result",
-   "duration": 10.0,
-   "noWhoosh": true,
-   "sentences": [
-    {
-     "say": "Knowledge keeps building as you work.",
-     "at": 0.5,
-     "end": 5.0
-    },
-    {
-     "say": "Every entry becomes something the lab can ask about.",
-     "at": 5.0,
-     "end": 9.9
-    }
-   ]
-  },
-  {
-   "id": "trust",
-   "kind": "why",
-   "duration": 7.0,
-   "sentences": [
-    {
-     "say": "Each lab's data is walled off from every other lab.",
-     "at": 0.6,
-     "end": 6.8
-    },
-    {
-     "say": "Access is set per lab and per role.",
-     "at": 2.4,
-     "end": 6.8
-    }
-   ]
-  },
-  {
-   "id": "close",
-   "kind": "summary",
-   "duration": 8.5,
-   "stillOk": [
-    [
-     3.6,
-     8.5
-    ]
-   ],
-   "sentences": [
-    {
-     "say": "Labot. Your lab's memory.",
-     "at": 0.5,
-     "end": 8.5
-    },
-    {
-     "say": "See it with your own lab's documents.",
-     "at": 2.4,
-     "end": 8.5
-    },
-    {
-     "say": "Contact details are on screen.",
-     "show": "CONTACT US: labot.lab.intelligate@gmail.com · 054-7415660 · 050-5893142",
-     "at": 3.4,
-     "end": 8.5
-    }
-   ],
-   "cues": [
-    {
-     "at": "0.5s",
-     "sfx": "chime"
-    }
-   ]
-  }
+    {"say": "Labot. Your lab's memory.", "show": "Your lab's memory.", "at": 0.5, "end": 10.0},
+    {"say": "Try it with your lab's documents.", "show": "Try it with your lab's documents", "at": 1.6, "end": 10.0},
+    {"say": "Contact details are on screen.", "show": "CONTACT US: labot.lab.intelligate@gmail.com · 054-7415660 · 050-5893142", "at": 2.4, "end": 10.0}],
+   "cues": [{"at": "0.0s", "sfx": "hit"}, {"at": "1.6s", "sfx": "pop"}, {"at": "3.4s", "sfx": "click"}]}
  ]
 }

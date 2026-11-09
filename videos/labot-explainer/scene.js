@@ -1,313 +1,320 @@
-// Labot explainer for professors (silent v1). Everything is HTML/SVG on the overlay; render(t) is a pure
-// function of t. Times come from ctx.timing (beat starts), so the same scene works if a voiceover is added later.
+// Labot product video v2: light, fast, cut to a 120 BPM grid (beat 0.5 s, bar 2 s).
+// Real Labot screens float as 3D cards; kinetic type word by word; everything is a pure function of t.
 import * as L from '/eng/lib.js';
-const { fade, prog, clamp, lerp, smooth, easeOut, easeIn, easeInOut, rng } = L;
+const { clamp, lerp, prog, rng } = L;
 const A = '/videos/labot-explainer/assets/';
-const W = 1920, H = 1080;
 
-// Lucide icons (stroke 1.75 via CSS)
+// ---------- easing (cubic-bezier, solved deterministically) ----------
+function bez(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const X = s => ((ax * s + bx) * s + cx) * s, Y = s => ((ay * s + by) * s + cy) * s, dX = s => (3 * ax * s + 2 * bx) * s + cx;
+  return p => { p = clamp(p); let s = p; for (let i = 0; i < 8; i++) { const d = dX(s); if (Math.abs(d) < 1e-6) break; s -= (X(s) - p) / d; } return Y(clamp(s)); };
+}
+const eIn = bez(0.16, 1, 0.3, 1);        // entrances
+const eOut = bez(0.6, 0, 0.9, 0.35);     // exits
+const eMove = bez(0.65, 0, 0.35, 1);     // state to state
+const eLand = bez(0.55, 0, 0.2, 1.12);   // slight overshoot
+const P = (t, a, d) => prog(t, a, a + d);
+
 const ICON = {
-  crosshair: '<circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/>',
-  wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
   mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
-  notebook: '<path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M16 2v20"/>',
+  log: '<path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M16 2v20"/>',
   shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
-  lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
 };
 const icon = k => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>`;
+// real file names from the fictional Yb demo lab (kfirkatt/labot scripts/demo_seed/yb_example_lab)
+const FILES = [
+  ['file', 'sop_399_laser_lock.md'], ['mail', '2026-10-25_toptica_399_mode_hops.eml'], ['log', 'Lab journal · Itai Levy'],
+  ['file', 'handover_noa_to_itai.md'], ['file', 'report_ule_zero_crossing_2026.md'], ['mail', '2026-10-23_menlo_fceo_reply.eml'],
+  ['file', 'onboarding_guide_new_students.md'], ['log', 'Shift summary · 27.10'], ['file', 'wavemeter_calibration_procedure.md'],
+];
 
 function div(cls, html = '', parent) { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; parent.appendChild(d); return d; }
+const op = (el, o) => { el.style.opacity = Math.max(0, Math.min(1, o)).toFixed(3); el.style.display = o > 0.002 ? '' : 'none'; };
 const SVGNS = 'http://www.w3.org/2000/svg';
 function svgEl(tag, attrs, parent) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; }
-const op = (el, o) => { el.style.opacity = o.toFixed(3); el.style.display = o > 0.001 ? '' : 'none'; };
 
-/** enter (ease-out 500 ms, 20 px rise) and exit (ease-in 350 ms) window */
-function win(t, a, b, rise = 20) {
-  const i = smooth(prog(t, a, a + 0.5)), o = 1 - easeIn(prog(t, b - 0.35, b));
-  return { o: t < a || t > b ? 0 : Math.min(i, o), y: (1 - easeOut(prog(t, a, a + 0.55))) * rise };
+// ---------- kinetic line: words blur in one by one, the line exits together ----------
+function kline(root, s, cls, lead = 0) {
+  const d = div('kt ' + cls, '', root);
+  const parts = s.show.split(/(\*[^*]+\*)/).filter(Boolean);
+  const words = [];
+  for (const p of parts) {
+    const ac = p.startsWith('*');
+    for (const w of p.replace(/\*/g, '').split(' ').filter(Boolean)) {
+      const sp = document.createElement('span'); sp.className = 'w' + (ac ? ' ac' : ''); sp.textContent = w + ' '; d.appendChild(sp); words.push(sp);
+    }
+  }
+  return { d, words, a: s.start - lead, b: s.end };
+}
+function drawLine(k, t, extra = '') {
+  const out = eOut(P(t, k.b - 0.4, 0.4));
+  const vis = t >= k.a - 0.01 && t <= k.b;
+  op(k.d, vis ? 1 - out : 0); if (!vis) return;
+  k.d.style.transform = `translateY(calc(-50% + ${(-24 * out).toFixed(1)}px)) ${extra}`;
+  k.words.forEach((w, i) => {
+    const p = eIn(P(t, k.a + i * 0.09, 0.8));
+    w.style.opacity = clamp(p * 1.4).toFixed(3);
+    w.style.transform = `translateY(${((1 - p) * 40).toFixed(1)}px)`;
+    w.style.filter = `blur(${((1 - p) * 12).toFixed(1)}px)`;
+  });
 }
 
-// ---------- screenshot with a camera (push-in about a focal point) and highlights riding on it ----------
-function shot(root, src, cls = '') {
-  const el = div('shot ' + cls, '', root), cam = div('cam', `<img src="${A}${src}">`, el);
-  return { el, cam, hi: [], w: el.offsetWidth || 1340, h: el.offsetHeight || 838 };
+// ---------- 3D card holding a real screenshot ----------
+function card(root, src, cls = '') {
+  const el = div('card ' + cls, '', root), cam = div('cam', `<img src="${A}${src}">`, el);
+  return { el, cam, w: cls ? 1130 : 1340, h: cls ? 830 : 838 };
 }
-function setCam(s, k, fx, fy) {
-  const tx = -(k - 1) * fx * s.w, ty = -(k - 1) * fy * s.h;
-  s.cam.style.transform = `translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) scale(${k.toFixed(5)})`;
+function setCam(c, k, fx, fy) {
+  c.cam.style.transform = `translate(${(-(k - 1) * fx * c.w).toFixed(2)}px,${(-(k - 1) * fy * c.h).toFixed(2)}px) scale(${k.toFixed(5)})`;
 }
-function highlight(s, x0, y0, x1, y1) {
-  const d = div('hi', '', s.cam);
+function pose(c, { x = 0, y = 0, z = 0, rx = 0, ry = 0, s = 1, o = 1, blur = 0 }) {
+  op(c.el, o); if (o <= 0.002) return;
+  c.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${s.toFixed(4)})`;
+  c.el.style.filter = blur > 0.05 ? `blur(${blur.toFixed(1)}px)` : 'none';
+}
+function hiBox(c, x0, y0, x1, y1) {
+  const d = div('hi', '', c.cam);
   Object.assign(d.style, { left: (x0 * 100) + '%', top: (y0 * 100) + '%', width: ((x1 - x0) * 100) + '%', height: ((y1 - y0) * 100) + '%' });
   return d;
 }
-/** draw the box in (clockwise reveal via clip-path) and dim the rest of the screenshot */
-function drawHi(d, t, a, b, dim = 0.45) {
-  const o = fade(t, a, b, 0.3); op(d, o);
-  const p = easeInOut(prog(t, a, a + 0.6));
+function drawHi(d, t, a, b, dim = 0) {
+  const o = Math.min(eIn(P(t, a, 0.3)), 1 - eOut(P(t, b - 0.3, 0.3))); op(d, t >= a && t <= b ? o : 0);
+  const p = eMove(P(t, a, 0.5));
   d.style.clipPath = `inset(-12px ${((1 - p) * 100).toFixed(1)}% -12px -12px)`;
-  d.style.setProperty('--dim', (dim * smooth(prog(t, a, a + 0.8)) * o).toFixed(3));
+  d.style.setProperty('--dim', (dim * p * o).toFixed(3));
+}
+function sample(img, fx, fy) {
+  const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d');
+  g.drawImage(img, img.naturalWidth * fx, img.naturalHeight * fy, 1, 1, 0, 0, 1, 1);
+  const p = g.getImageData(0, 0, 1, 1).data; return `rgb(${p[0]},${p[1]},${p[2]})`;
+}
+/** whip: a card leaves fast to one side with directional blur (or arrives from the other) */
+function whip(t, a, dir, inbound, base) {
+  const d = 0.4, p = inbound ? eIn(P(t, a, d * 1.6)) : eOut(P(t, a, d));
+  const off = inbound ? (1 - p) : p;
+  return { ...base, x: (base.x || 0) + dir * 1500 * off, blur: 28 * Math.sin(Math.PI * clamp(P(t, a, d))), o: inbound ? clamp(P(t, a, 0.12)) : 1 - clamp(P(t, a + d - 0.08, 0.08)) };
 }
 
 let S = {};
 export async function setup(ctx) {
   const root = div('layer', '', document.getElementById('cards'));
-  const T = ctx.timing;
+  S.T = ctx.timing; const tj = ctx.tj;
 
-  // ---- line-art lab corner (hook, pain, fresh) ----
-  const art = svgEl('svg', { class: 'art', viewBox: '0 0 1920 1080' }, root);
-  const paths = [
-    // desk
-    'M960 700 H1820', 'M1000 700 V930', 'M1780 700 V930', 'M1520 700 V830 H1780', 'M1580 765 H1720',
-    // laptop
-    'M1180 702 H1470 L1446 684 H1204 Z', 'M1226 684 L1238 520 H1414 L1426 684',
-    // mug + steam
-    'M1540 636 V700 H1600 V636 Z', 'M1600 650 C1626 650 1626 686 1600 686',
-    // lamp
-    'M1800 700 V690 M1770 700 H1830 M1800 690 L1748 560 L1690 520', 'M1655 498 L1722 545 L1700 575 L1640 535 Z',
-    // wall shelf with binders
-    'M1560 300 H1830', 'M1580 300 V214 H1610 V300', 'M1616 300 V224 H1646 V300', 'M1652 300 V206 H1682 V300', 'M1700 300 L1724 226 L1752 234 L1730 300',
-    'M1588 240 H1602 M1624 250 H1638 M1660 232 H1674',
-    // chair
-    'M1290 930 V800 Q1290 760 1330 760 H1390 Q1430 760 1430 800 V930',
-  ];
-  S.artPaths = paths.map((d, i) => {
-    const p = svgEl('path', { d, class: 's' + (i >= 11 && i <= 16 ? ' soft' : '') }, art);
-    const len = p.getTotalLength(); p.style.strokeDasharray = len; p.dataset.L = len; return p;
+  // background
+  S.blobs = [['#2EA9B0', 0.22, 900], ['#5B9ED6', 0.16, 820], ['#8EE3D6', 0.22, 700]].map(([c, a, s]) => {
+    const b = div('blob', '', root); Object.assign(b.style, { width: s + 'px', height: s + 'px', background: c, opacity: a, left: -s / 2 + 'px', top: -s / 2 + 'px' }); return b;
   });
-  // name plate (accent): Noa leaves, Itai arrives
-  S.plate = svgEl('path', { d: 'M1630 700 L1648 652 H1770 L1788 700 Z', class: 's ac' }, art);
-  const pl = S.plate.getTotalLength(); S.plate.style.strokeDasharray = pl; S.plate.dataset.L = pl;
-  S.plateA = svgEl('text', { x: 1709, y: 686, 'text-anchor': 'middle', 'font-size': 24 }, art); S.plateA.textContent = 'Noa P.';
-  S.plateB = svgEl('text', { x: 1709, y: 686, 'text-anchor': 'middle', 'font-size': 24 }, art); S.plateB.textContent = 'Itai L.';
-  // blank notebook for the new student
-  S.book = svgEl('path', { d: 'M1250 696 L1262 662 H1352 L1340 696 Z M1340 696 L1352 662 H1442 L1430 696 Z', class: 's ac' }, art);
-  const bl = S.book.getTotalLength(); S.book.style.strokeDasharray = bl; S.book.dataset.L = bl;
-  S.art = art;
+  S.grid = div('grid', '', root);
 
-  // ---- pain: icon nodes tethered to the name plate, then drifting away ----
-  const hub = [1709, 660];
-  S.tether = svgEl('svg', { class: 'graph', viewBox: '0 0 1920 1080' }, root);
-  const P = [
-    { k: 'crosshair', at: [1120, 330], to: [2080, -60] },
-    { k: 'wrench', at: [1380, 250], to: [2120, 120] },
-    { k: 'mail', at: [1290, 430], to: [2100, 360] },
-    { k: 'notebook', at: [1530, 440], to: [2140, 600] },
-  ];
-  S.pain = P.map((p, i) => {
-    const n = div('node', icon(p.k), root);
-    const ln = svgEl('line', { x1: hub[0], y1: hub[1], x2: p.at[0], y2: p.at[1], class: 'ac', pathLength: 1 }, S.tether);
-    ln.style.strokeDasharray = 1;
-    return { ...p, n, ln, s: T.sent('pain', i) };
+  // hook chips (real file names) drifting behind the type
+  const r = rng(11);
+  S.chips = FILES.map(([k, name], i) => {
+    const c = div('chip', icon(k) + `<span>${name}</span>`, root);
+    // two bands (top and bottom) so the chips never cross the headline in the middle
+    const top = i % 2 === 0, col = Math.floor(i / 2);
+    return { c, x: 120 + col * 400 + (top ? 0 : 180) + r() * 60, y: top ? 110 + r() * 150 : 800 + r() * 150, rot: (r() - 0.5) * 10, ph: r() * 6, sp: 0.6 + r() * 0.6 };
   });
 
-  // ---- fresh: the university account closes ----
-  S.mail = div('mail', `<div class="to">noa.peretz@university-example.ac.il</div>
-    <div class="st">${icon('lock')}<span>Account deactivated</span></div>`, root);
-  S.mailSt = S.mail.querySelector('.st');
-
-  // ---- knowledge graph (turn, close): the four pain nodes come back and connect ----
-  const r = rng(7);
-  const slots = [[760, 560], [1140, 520], [860, 760], [1080, 770]];
-  const pts = slots.map(p => p.slice());
-  while (pts.length < 20) {
-    const a = r() * Math.PI * 2, rr = Math.sqrt(r());
-    const p = [960 + Math.cos(a) * 470 * rr, 650 + Math.sin(a) * 250 * rr];
-    if (pts.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > 105)) pts.push(p);
-  }
-  S.gsvg = svgEl('svg', { class: 'graph', viewBox: '0 0 1920 1080' }, root);
-  S.gEdges = [];
-  pts.forEach((p, i) => {
-    const near = pts.map((q, j) => [Math.hypot(q[0] - p[0], q[1] - p[1]), j]).filter(x => x[1] !== i).sort((a, b) => a[0] - b[0]).slice(0, 2);
-    near.forEach(([, j]) => {
-      if (S.gEdges.some(e => (e.i === j && e.j === i))) return;
-      const ln = svgEl('line', { x1: p[0], y1: p[1], x2: pts[j][0], y2: pts[j][1], pathLength: 1, class: (i < 4 || j < 4) ? 'ac' : '' }, S.gsvg);
-      ln.style.strokeDasharray = 1; S.gEdges.push({ i, j, ln, d: r() });
-    });
-  });
-  S.gNodes = pts.slice(4).map(p => ({ c: svgEl('circle', { cx: p[0], cy: p[1], r: 8 + r() * 7 }, S.gsvg), d: r() }));
-  S.slots = slots;
-
-  // ---- screenshots ----
-  S.lib = shot(root, 'library.jpg');
-  S.libIn = highlight(S.lib, 0.17, 0.252, 0.988, 0.343);
-  S.libHi = highlight(S.lib, 0.168, 0.478, 0.992, 0.995);
-  S.typed = shot(root, 'chat-typed.jpg');
+  // cards
+  const persp = div('persp', '', root);
+  S.typed = card(persp, 'chat-typed.jpg');
   S.mask = div('typemask', '', S.typed.cam); S.caret = div('caret', '', S.typed.cam);
-  S.top = shot(root, 'chat-top.jpg');
-  S.topHi = highlight(S.top, 0.276, 0.382, 0.735, 0.438);
-  S.src = shot(root, 'chat-source.jpg');
-  S.cardHi = highlight(S.src, 0.288, 0.586, 0.471, 0.664);   // the passage in the source card
-  S.chipHi = highlight(S.src, 0.283, 0.703, 0.424, 0.733);   // source tab 1: the file name
-  S.logs = shot(root, 'logs.jpg');
-  S.logsHi = highlight(S.logs, 0.183, 0.573, 0.807, 0.73);
-  S.graph = shot(root, 'graph.jpg', 'graphshot');
-  S.ring = div('hi', '', S.graph.cam); Object.assign(S.ring.style, { borderRadius: '50%', boxShadow: 'none' });
+  S.top = card(persp, 'chat-top.jpg');
+  S.reveal = div('revealmask', '', S.top.cam);
+  S.topHi = hiBox(S.top, 0.276, 0.382, 0.735, 0.438);
+  S.flash = div('flash', '', S.top.el);
+  S.src = card(persp, 'chat-source.jpg');
+  S.passHi = hiBox(S.src, 0.288, 0.586, 0.471, 0.664); S.tabHi = hiBox(S.src, 0.283, 0.703, 0.424, 0.733);
+  S.lib = card(persp, 'library.jpg');
+  S.libHi = hiBox(S.lib, 0.17, 0.49, 0.988, 0.99);
+  S.logs = card(persp, 'logs.jpg');
+  S.logsHi = hiBox(S.logs, 0.183, 0.573, 0.807, 0.73);
+  S.graph = card(persp, 'graph.jpg', 'graphcard');
+  S.ring = div('hi', '', S.graph.cam); Object.assign(S.ring.style, { borderRadius: '50%' });
+  S.onb = card(persp, 'chat-typed.jpg');
+  S.onbHi = hiBox(S.onb, 0.326, 0.49, 0.494, 0.533);
 
-  // ---- trust: two labs, walled off ----
+  // files flying into the library
+  S.fly = FILES.slice(0, 6).map(([k, name]) => div('chip', icon(k) + `<span>${name}</span>`, root));
+
+  // trust
   S.labs = [0, 1].map(k => {
     const d = div('lab', `<div class="nm ${k ? 'mut' : ''}">${k ? 'Another lab' : 'Your lab'}</div>`, root);
-    d.style.left = (k ? 1030 : 330) + 'px';
-    const g = svgEl('svg', { viewBox: '0 0 560 420', width: 560, height: 420, style: 'position:absolute;left:0;top:0' }, d);
-    const rr = rng(20 + k), q = [];
-    while (q.length < 9) { const p = [70 + rr() * 420, 110 + rr() * 260]; if (q.every(z => Math.hypot(z[0] - p[0], z[1] - p[1]) > 80)) q.push(p); }
-    q.forEach((p, i) => { const j = (i + 1) % q.length; svgEl('line', { x1: p[0], y1: p[1], x2: q[j][0], y2: q[j][1], stroke: k ? '#3d4a5a' : '#2EA9B0', 'stroke-opacity': k ? 1 : 0.55, 'stroke-width': 1.5 }, g); });
-    const cs = q.map(p => svgEl('circle', { cx: p[0], cy: p[1], r: 9, fill: k ? '#1c222c' : '#13262a', stroke: k ? '#5d6b7d' : '#2EA9B0', 'stroke-width': 1.75 }, g));
-    return { d, cs };
+    d.style.left = (k ? 1080 : 320) + 'px';
+    const g = svgEl('svg', { viewBox: '0 0 520 380', width: 520, height: 380, style: 'position:absolute;left:0;top:0' }, d);
+    const rr = rng(40 + k), q = [];
+    while (q.length < 9) { const p = [60 + rr() * 400, 100 + rr() * 240]; if (q.every(z => Math.hypot(z[0] - p[0], z[1] - p[1]) > 75)) q.push(p); }
+    q.forEach((p, i) => { const j = (i + 1) % q.length; svgEl('line', { x1: p[0], y1: p[1], x2: q[j][0], y2: q[j][1], stroke: k ? '#9AA7B2' : '#2EA9B0', 'stroke-width': 2, 'stroke-opacity': k ? 0.6 : 0.7 }, g); });
+    q.forEach(p => svgEl('circle', { cx: p[0], cy: p[1], r: 10, fill: '#fff', stroke: k ? '#9AA7B2' : '#2EA9B0', 'stroke-width': 2.5 }, g));
+    return d;
   });
-  S.wall = div('wall', '', root);
-  S.shield = div('shield', icon('shield'), root);
+  S.wall = div('wall', '', root); S.shield = div('shield', icon('shield'), root);
 
-  // ---- logo + close ----
-  S.logo = document.createElement('img'); S.logo.className = 'logo'; S.logo.src = A + 'labot-logo.png'; root.appendChild(S.logo);
-  S.cta = div('cta', '', root); S.contact = div('contact', '', root);
+  // CTA
+  S.logo = document.createElement('img'); S.logo.className = 'logo'; S.logo.src = A + 'labot-logo-dark.png'; root.appendChild(S.logo);
+  const cs = tj.sentences.filter(s => s.beat === 'cta');
+  S.tag = div('tag', cs[0].show, root); S.btn = div('btn', cs[1].show, root); S.contact = div('contact', cs[2].show, root); S.cs = cs;
 
-  // ---- on-screen lines (text from timing.json "show") ----
-  const place = { hook: 'left', pain: 'left', fresh: 'left', turn: 'center', library: 'top', ask: 'top', builds: 'top', trust: 'top' };
-  S.lines = [];
-  for (const s of ctx.tj.sentences) {
-    if (s.beat === 'close') continue;
-    const d = div('hl ' + place[s.beat], s.show, root);
-    if (s.beat === 'trust') { d.style.top = s.i ? '292px' : '210px'; if (s.i) d.classList.add('sub'); }
-    S.lines.push({ d, s });
-  }
-  const cs = ctx.tj.sentences.filter(s => s.beat === 'close');
-  S.closeLine = div('hl center', cs[0].show, root); Object.assign(S.closeLine.style, { top: '580px', fontSize: '52px' });
-  S.cta.textContent = cs[1].show; S.contact.textContent = cs[2].show; S.closeS = cs;
+  // cursor (on top of everything)
+  S.ripple = div('ripple', '', root);
+  S.cursor = div('cursor', '<svg viewBox="0 0 24 24" width="40" height="40"><path d="M4 2l15 10-6.5 1.5L16 21l-3 1.3-3.4-7.6L4 19z" fill="#0F1117" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>', root);
+
+  // kinetic lines
+  const place = { hook: 'center', ask: 'left', files: 'left', logs: 'left', onboard: 'left', trust: 'top' };
+  S.lines = tj.sentences.filter(s => s.beat !== 'cta').map((s, i) => kline(root, s, place[s.beat], i === 0 ? 0.75 : 0));
 
   await Promise.all([...root.querySelectorAll('img')].map(i => i.decode()));
-  // mask colour = the chat input background right of the typed question
-  const c = document.createElement('canvas'); c.width = c.height = 1; const g2 = c.getContext('2d');
-  const im = S.typed.cam.querySelector('img'); g2.drawImage(im, im.naturalWidth * 0.6, im.naturalHeight * 0.892, 1, 1, 0, 0, 1, 1);
-  const px = g2.getImageData(0, 0, 1, 1).data; S.mask.style.background = `rgb(${px[0]},${px[1]},${px[2]})`;
-  S.T = T;
+  const im = S.typed.cam.querySelector('img'); S.mask.style.background = sample(im, 0.6, 0.892);
+  S.reveal.style.background = sample(S.top.cam.querySelector('img'), 0.255, 0.6);
 }
 
 export function render(t, ctx) {
   const T = S.T, st = id => T.beat(id).start;
-  const H0 = st('hook'), P0 = st('pain'), F0 = st('fresh'), U0 = st('turn'), L0 = st('library'), A0 = st('ask'),
-    B0 = st('builds'), R0 = st('trust'), C0 = st('close'), END = T.duration;
+  const A0 = st('ask'), F0 = st('files'), L0 = st('logs'), O0 = st('onboard'), R0 = st('trust'), C0 = st('cta'), END = T.duration;
 
-  // global fade from / to black
-  document.getElementById('stage').style.opacity = Math.min(smooth(prog(t, 0, 0.8)), 1 - smooth(prog(t, END - 0.6, END))).toFixed(3);
+  // ---- background: slow drifting blobs + grid parallax ----
+  const bp = [[0.22, 0.30, 0.11, 0.07], [0.78, 0.72, 0.09, 0.13], [0.62, 0.18, 0.07, 0.10]];
+  S.blobs.forEach((b, i) => {
+    const [cx, cy, fx, fy] = bp[i];
+    const x = 1920 * cx + Math.sin(t * fx + i) * 260, y = 1080 * cy + Math.cos(t * fy + i * 2) * 160;
+    b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(1 + 0.08 * Math.sin(t * 0.3 + i)).toFixed(3)})`;
+  });
+  S.grid.style.transform = `translate(${((t * 6) % 34).toFixed(2)}px,${((t * 3) % 34).toFixed(2)}px)`;
+  document.getElementById('stage').style.opacity = (1 - eOut(P(t, END - 0.5, 0.5))).toFixed(3);
 
-  // ---- line art: draws in, slow push, then gives way to the graph ----
-  const artO = 1 - smooth(prog(t, U0, U0 + 0.8)); op(S.art, artO);
-  if (artO > 0) {
-    const k = 1 + 0.035 * prog(t, H0, U0);
-    S.art.style.transform = `scale(${k.toFixed(4)})`; S.art.style.transformOrigin = '1400px 640px';
-    S.artPaths.forEach((p, i) => { const q = easeInOut(prog(t, 0.2 + i * 0.09, 1.4 + i * 0.09)); p.style.strokeDashoffset = (p.dataset.L * (1 - q)).toFixed(1); });
-    S.plate.style.strokeDashoffset = (S.plate.dataset.L * (1 - easeInOut(prog(t, 1.6, 2.6)))).toFixed(1);
-    const swap = prog(t, F0 + 3.0, F0 + 3.6);
-    op(S.plateA, smooth(prog(t, 2.2, 2.8)) * (1 - swap)); op(S.plateB, swap);
-    S.book.style.strokeDashoffset = (S.book.dataset.L * (1 - easeInOut(prog(t, F0 + 3.6, F0 + 5.0)))).toFixed(1);
-  }
-
-  // ---- pain nodes: appear with their line, tether breaks, drift off; return in the turn ----
-  const back = easeInOut(prog(t, U0 + 0.3, U0 + 2.3));
-  S.pain.forEach((p, i) => {
-    const a = p.s.start, b = p.s.end;
-    const pop = easeOut(prog(t, a, a + 0.5)), drift = easeIn(prog(t, b - 0.3, b + 2.6));
-    let x = lerp(p.at[0], p.to[0], drift), y = lerp(p.at[1], p.to[1], drift) - (1 - pop) * 24, o = pop * (1 - drift);
-    if (t >= U0) { x = lerp(p.to[0], S.slots[i][0], back); y = lerp(p.to[1], S.slots[i][1], back); o = smooth(prog(t, U0 + 0.3, U0 + 0.9)) * (1 - 0.85 * smooth(prog(t, U0 + 3.0, U0 + 3.8))); }
-    if (t >= L0) o *= 1 - smooth(prog(t, L0, L0 + 0.6));
-    if (t >= C0) { x = S.slots[i][0]; y = S.slots[i][1] + 260; o = 0.22 * smooth(prog(t, C0, C0 + 1.0)); }
-    op(p.n, o); p.n.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(0.85 + 0.15 * pop).toFixed(3)})`;
-    p.n.classList.toggle('dim', t >= b && t < U0);
-    const tl = t < b ? easeOut(prog(t, a + 0.2, a + 0.8)) : 1 - smooth(prog(t, b - 0.3, b + 0.2));
-    op(p.ln, t < U0 ? tl * 0.9 : 0); p.ln.style.strokeDashoffset = (1 - tl).toFixed(3);
+  // ---- hook: chips orbit softly, then rush to the centre (match cut into the prompt) ----
+  const rush = eMove(P(t, A0 - 0.6, 0.7));
+  S.chips.forEach((c, i) => {
+    const appear = eIn(P(t, -0.6 + i * 0.12, 0.9));
+    const dx = Math.sin(t * c.sp + c.ph) * 18, dy = Math.cos(t * c.sp * 0.8 + c.ph) * 14 - t * 6;
+    const x = lerp(c.x + dx, 860, rush), y = lerp(c.y + dy, 760, rush);
+    op(c.c, appear * (1 - clamp(rush * 1.3)) * (t < A0 + 0.3 ? 1 : 0) * 0.92);
+    c.c.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(c.rot * (1 - rush)).toFixed(2)}deg) scale(${(0.9 + 0.1 * appear - 0.4 * rush).toFixed(3)})`;
   });
 
-  // ---- fresh: account closes ----
-  const mw = win(t, F0 + 0.3, F0 + 3.3); op(S.mail, mw.o);
-  S.mail.style.transform = `translateY(${mw.y.toFixed(1)}px)`;
-  const closed = smooth(prog(t, F0 + 1.3, F0 + 1.9));
-  op(S.mailSt, closed); S.mail.style.filter = `grayscale(${closed}) brightness(${(1 - 0.35 * closed).toFixed(3)})`;
-
-  // ---- graph (turn, dims under the logo; faint again in the close) ----
-  const gO = t < L0 ? smooth(prog(t, U0 + 0.4, U0 + 1.4)) * (1 - 0.85 * smooth(prog(t, U0 + 3.0, U0 + 3.8))) * (1 - smooth(prog(t, L0, L0 + 0.6)))
-    : 0.22 * smooth(prog(t, C0, C0 + 1.0));
-  op(S.gsvg, gO);
-  if (gO > 0) {
-    const yOff = t >= C0 ? 260 : 0;
-    S.gsvg.style.transform = `translateY(${yOff}px) scale(${(1 + 0.02 * Math.sin(t * 0.4)).toFixed(4)})`; S.gsvg.style.transformOrigin = '960px 650px';
-    const base = t >= C0 ? C0 : U0 + 1.2;
-    S.gEdges.forEach(e => { const q = easeOut(prog(t, base + e.d * 1.4, base + e.d * 1.4 + 0.7)); e.ln.style.strokeDashoffset = (1 - q).toFixed(3); });
-    S.gNodes.forEach(n => op(n.c, smooth(prog(t, base - 0.2 + n.d * 1.2, base + 0.3 + n.d * 1.2))));
-  }
-
-  // ---- logo: turn reveal, then close ----
-  let lo = 0, ly = 0, ls = 1;
-  if (t >= U0 + 3.3 && t < L0 + 0.6) { lo = smooth(prog(t, U0 + 3.3, U0 + 3.9)) * (1 - smooth(prog(t, L0, L0 + 0.5))); ls = lerp(0.96, 1, easeOut(prog(t, U0 + 3.6, U0 + 4.4))); ly = 200; }
-  if (t >= C0) { lo = smooth(prog(t, C0 + 0.2, C0 + 0.9)); ls = lerp(0.96, 1, easeOut(prog(t, C0 + 0.2, C0 + 1.0))) + 0.012 * prog(t, C0 + 1, C0 + 5); ly = 0; }
-  op(S.logo, lo); S.logo.style.transform = `translateY(${ly}px) scale(${ls.toFixed(4)})`;
-
-  // ---- library ----
-  const libO = fade(t, L0 + 0.2, A0 + 0.4, 0.5); op(S.lib.el, libO);
-  if (libO > 0) {
-    S.lib.el.style.transform = `scale(${lerp(0.97, 1, easeOut(prog(t, L0 + 0.2, L0 + 1.0))).toFixed(4)})`;
-    setCam(S.lib, 1 + 0.07 * easeInOut(prog(t, L0 + 0.2, A0 + 0.4)), 0.58, 0.74);
-    drawHi(S.libIn, t, L0 + 1.6, L0 + 5.6, 0.4); drawHi(S.libHi, t, L0 + 6.0, A0 + 0.2, 0.4);
-  }
-
-  // ---- ask: typed question, answer, source ----
-  const tyO = fade(t, A0, A0 + 5.9, 0.45); op(S.typed.el, tyO);
-  if (tyO > 0) {
-    setCam(S.typed, 1 + 0.65 * easeInOut(prog(t, A0, A0 + 4.0)) + 0.03 * prog(t, A0 + 4.0, A0 + 5.9), 0.48, 0.9);
-    // question types in: a mask in the input's colour slides right, caret on its edge
-    const x0 = 0.247, x1 = 0.445, y0 = 0.874, y1 = 0.908, p = prog(t, A0 + 0.9, A0 + 3.6);
-    const xm = lerp(x0, x1 + 0.005, p);
-    Object.assign(S.mask.style, { left: (xm * 100) + '%', top: (y0 * 100) + '%', width: ((x1 + 0.01 - xm) * 100) + '%', height: ((y1 - y0) * 100) + '%' });
+  // ---- ask: prompt card arrives, question types, answer drops on the beat, push to the source ----
+  const settle = eIn(P(t, A0 - 0.3, 1.3)), drift = Math.sin(t * 0.5) * 1.2;
+  const side = eMove(P(t, A0 + 3.7, 0.7));     // slides right to make room for the line
+  const askPose = (o) => ({ x: lerp(0, 330, side), y: lerp(160, 0, settle) + 20 * side, rx: lerp(16, 6, settle) + drift * 0.3, ry: lerp(-18, -8, settle) - 4 * side + drift,
+    s: lerp(0.86, 1, settle) * lerp(1, 0.70, side), o });
+  if (t < A0 + 4.2) {
+    pose(S.typed, askPose(clamp(P(t, A0 - 0.3, 0.25)) * (t < A0 + 3.9 ? 1 : 0)));
+    setCam(S.typed, 1 + 0.65 * eMove(P(t, A0 + 0.3, 0.9)), 0.48, 0.9);
+    const x0 = 0.247, x1 = 0.445, y0 = 0.874, y1 = 0.908, p = P(t, A0 + 0.95, 1.6);
+    const xm = lerp(x0, x1 + 0.006, p);
+    Object.assign(S.mask.style, { left: (xm * 100) + '%', top: (y0 * 100) + '%', width: ((x1 + 0.012 - xm) * 100) + '%', height: ((y1 - y0) * 100) + '%' });
     op(S.mask, p < 1 ? 1 : 0);
     Object.assign(S.caret.style, { left: (xm * 100) + '%', top: (y0 * 100) + '%', height: ((y1 - y0) * 100) + '%' });
-    op(S.caret, (t > A0 + 0.5 && t < A0 + 4.6 && Math.floor(t * 2.4) % 2 === 0) || (p > 0 && p < 1) ? 1 : 0);
-  }
-  const tpO = fade(t, A0 + 5.4, A0 + 11.0, 0.45); op(S.top.el, tpO);
-  if (tpO > 0) { setCam(S.top, 1 + 0.65 * easeInOut(prog(t, A0 + 5.4, A0 + 8.0)) + 0.04 * prog(t, A0 + 8.0, A0 + 11.0), 0.48, 0.28); drawHi(S.topHi, t, A0 + 7.0, A0 + 11.0, 0.45); }
-  const srO = fade(t, A0 + 10.6, B0 + 0.4, 0.45); op(S.src.el, srO);
-  if (srO > 0) {
-    // push to the source card, a deliberate still hold to read it (stillOk 13.6-17.2), then ease on
-    // Framing only (the screen itself is untouched): the frame is cropped to a band from the passage down to
-    // the source tabs, so the card's meta row (type, page, relevance score) stays out of shot at every zoom.
-    const k = 1.6 + 0.8 * easeInOut(prog(t, A0 + 10.6, A0 + 13.6)) + 0.04 * easeIn(prog(t, A0 + 17.2, B0 + 0.4));
-    const fx = 0.294, fy = 0.774, Hh = S.src.h;
-    setCam(S.src, k, fx, fy);
-    const yAt = f => Hh * (k * f - (k - 1) * fy);
-    const top = yAt(0.586) - 12, bot = yAt(0.736) + 14, lift = -80;
-    S.src.el.style.clipPath = `inset(${top.toFixed(1)}px 0 ${(Hh - bot).toFixed(1)}px 0 round 16px)`;
-    S.src.el.style.transform = `translateY(${(Hh / 2 - (top + bot) / 2 + lift).toFixed(1)}px)`;
-    drawHi(S.cardHi, t, A0 + 12.2, B0 + 0.4, 0); drawHi(S.chipHi, t, A0 + 12.8, B0 + 0.4, 0);
-  }
+    op(S.caret, (p > 0 && p < 1) || Math.floor(t * 2.4) % 2 === 0 ? 1 : 0);
+  } else op(S.typed.el, 0);
+  // answer (the music drops here)
+  if (t >= A0 + 3.9 && t < A0 + 7.3) {
+    const pop = eLand(P(t, A0 + 3.95, 0.5));
+    pose(S.top, { ...askPose(1), s: askPose(1).s * lerp(0.94, 1, pop), o: 1 - clamp(P(t, A0 + 7.0, 0.2)) });
+    op(S.flash, 0.55 * (1 - P(t, A0 + 3.95, 0.25)));
+    setCam(S.top, 1 + 0.55 * eMove(P(t, A0 + 4.0, 1.0)) + 0.05 * P(t, A0 + 5.0, 2.3), 0.48, 0.3);
+    const rv = eMove(P(t, A0 + 4.05, 1.4));   // answer streams in top to bottom
+    Object.assign(S.reveal.style, { left: '25.8%', width: '49%', top: (lerp(0.19, 0.84, rv) * 100) + '%', height: ((0.84 - lerp(0.19, 0.84, rv)) * 100 + 0.1) + '%' });
+    op(S.reveal, rv < 1 ? 1 : 0);
+    drawHi(S.topHi, t, A0 + 5.4, A0 + 7.2, 0.35);
+  } else op(S.top.el, 0);
+  // source: zoom-through into a band with the passage and the file tab (the card's score row stays out of shot)
+  if (t >= A0 + 6.9 && t < F0 + 0.5) {
+    const z = eIn(P(t, A0 + 6.9, 0.7));
+    const k = 2.0 + 0.4 * eMove(P(t, A0 + 6.9, 1.4)) + 0.05 * P(t, A0 + 8.3, 3.7);
+    const fx = 0.294, fy = 0.774, Hh = 838; setCam(S.src, k, fx, fy);
+    const yAt = f => Hh * (k * f - (k - 1) * fy), top = yAt(0.586) - 14, bot = yAt(0.736) + 16;
+    S.src.el.style.clipPath = `inset(${top.toFixed(1)}px 0 ${(Hh - bot).toFixed(1)}px 0 round 20px)`;
+    const base = { x: 330, y: (Hh / 2 - (top + bot) / 2) * 0.70, rx: 4 + drift * 0.3, ry: -10 + drift, s: 0.70 * lerp(1.25, 1, z), o: clamp(P(t, A0 + 6.9, 0.2)), blur: 14 * (1 - z) };
+    pose(S.src, t >= F0 - 0.05 ? whip(t, F0 - 0.05, -1, false, base) : base);
+    drawHi(S.passHi, t, A0 + 7.9, F0 + 0.5); drawHi(S.tabHi, t, A0 + 8.4, F0 + 0.5);
+  } else op(S.src.el, 0);
 
-  // ---- builds: a log entry, then the graph ----
-  const lgO = fade(t, B0, B0 + 5.6, 0.45); op(S.logs.el, lgO);
-  if (lgO > 0) { setCam(S.logs, 1 + 0.6 * easeInOut(prog(t, B0 + 0.3, B0 + 3.0)) + 0.04 * prog(t, B0 + 3.0, B0 + 5.6), 0.493, 0.9); drawHi(S.logsHi, t, B0 + 1.4, B0 + 5.6, 0.45); }
-  const grO = fade(t, B0 + 5.0, R0 + 0.4, 0.45); op(S.graph.el, grO);
-  if (grO > 0) {
-    setCam(S.graph, 1 + 0.14 * easeInOut(prog(t, B0 + 5.0, R0 + 0.4)), 0.42, 0.42);
-    const ph = ((t - B0 - 5.6) / 1.6) % 1, rs = 40 + 160 * easeOut(Math.max(0, ph));
+  // ---- files: library whips in, real file chips fly into it ----
+  if (t >= F0 - 0.1 && t < L0 + 0.5) {
+    const base = { x: 330, y: 10, rx: 6 + drift * 0.3, ry: -9 + drift, s: 0.70 };
+    let p = whip(t, F0 - 0.1, 1, true, base);
+    if (t >= L0 - 0.05) p = whip(t, L0 - 0.05, -1, false, base);
+    pose(S.lib, p);
+    setCam(S.lib, 1 + 0.25 * eMove(P(t, F0 + 0.5, 4.5)), 0.6, 0.75);
+    drawHi(S.libHi, t, F0 + 2.6, L0, 0.3);
+  } else op(S.lib.el, 0);
+  S.fly.forEach((c, i) => {
+    const a = F0 + 0.7 + i * 0.18, p = eMove(P(t, a, 0.75));
+    const x0 = 120 + i * 70, y0 = 1180, x1 = 1110 + (i % 2) * 120, y1 = 600 + (i % 3) * 40;
+    op(c, t >= a - 0.01 && p < 1 ? Math.min(1, 1.6 * (1 - p) + 0.2) : 0);
+    c.style.transform = `translate(${lerp(x0, x1, p).toFixed(1)}px,${(lerp(y0, y1, p) - Math.sin(Math.PI * p) * 60).toFixed(1)}px) scale(${lerp(1, 0.35, p).toFixed(3)}) rotate(${(lerp(-6, 4, p)).toFixed(1)}deg)`;
+  });
+
+  // ---- logs: a log entry, then zoom-through into the knowledge graph ----
+  if (t >= L0 - 0.1 && t < O0 + 0.5) {
+    const base = { x: 330, y: 10, rx: 6 + drift * 0.3, ry: -9 + drift, s: 0.70 };
+    let p = whip(t, L0 - 0.1, 1, true, base);
+    const zt = eOut(P(t, L0 + 3.8, 0.45));     // zoom through toward the camera
+    p = { ...p, s: p.s * (1 + 1.6 * zt), o: p.o * (1 - zt), blur: (p.blur || 0) + 18 * zt };
+    pose(S.logs, p);
+    setCam(S.logs, 1 + 0.6 * eMove(P(t, L0 + 0.2, 1.4)) + 0.03 * P(t, L0 + 1.6, 2.2), 0.493, 0.9);
+    drawHi(S.logsHi, t, L0 + 1.2, L0 + 4.0, 0.4);
+  } else op(S.logs.el, 0);
+  if (t >= L0 + 3.9 && t < O0 + 0.5) {
+    const z = eIn(P(t, L0 + 3.9, 0.9));
+    let p = { x: 0, y: 10, rx: 5 + drift * 0.3, ry: drift, s: lerp(0.55, 0.9, z), o: clamp(P(t, L0 + 3.9, 0.2)), blur: 16 * (1 - z) };
+    if (t >= O0 - 0.05) p = whip(t, O0 - 0.05, -1, false, p);
+    pose(S.graph, p);
+    setCam(S.graph, 1 + 0.12 * P(t, L0 + 3.9, 2.4), 0.42, 0.42);
+    const ph = ((t - L0 - 4.1) / 1.0) % 1, rs = 30 + 190 * eIn(Math.max(0, ph));
     Object.assign(S.ring.style, { left: `calc(42% - ${rs / 2}px)`, top: `calc(40% - ${rs / 2}px)`, width: rs + 'px', height: rs + 'px' });
-    op(S.ring, t > B0 + 5.6 ? (1 - ph) * 0.8 : 0);
-  }
+    op(S.ring, t > L0 + 4.1 ? (1 - ph) * 0.9 : 0);
+  } else op(S.graph.el, 0);
+
+  // ---- onboard: a new student's first question (cursor picks a suggested question) ----
+  if (t >= O0 - 0.1 && t < R0 + 0.5) {
+    const base = { x: 330, y: 10, rx: 6 + drift * 0.3, ry: -9 + drift, s: 0.70 };
+    let p = whip(t, O0 - 0.1, 1, true, base);
+    if (t >= R0 - 0.05) p = whip(t, R0 - 0.05, -1, false, base);
+    pose(S.onb, p);
+    setCam(S.onb, 1 + 0.5 * eMove(P(t, O0 + 0.3, 1.2)), 0.41, 0.5);
+    drawHi(S.onbHi, t, O0 + 2.55, R0, 0);
+  } else op(S.onb.el, 0);
 
   // ---- trust ----
-  const trO = fade(t, R0 + 0.3, C0 + 0.3, 0.45);
-  S.labs.forEach((l, k) => {
-    const w = win(t, R0 + 0.4 + k * 0.18, C0 + 0.3, 24); op(l.d, Math.min(w.o, trO));
-    l.d.style.transform = `translateY(${(w.y + Math.sin(t * 0.9 + k * 2) * 4).toFixed(1)}px)`;
-    l.cs.forEach((c, i) => c.setAttribute('r', (9 + 1.6 * Math.sin(t * 1.7 + i * 1.3 + k)).toFixed(2)));
+  const trIn = t >= R0 - 0.1 && t < C0 + 0.3;
+  S.labs.forEach((d, k) => {
+    const p = eLand(P(t, R0 + 0.15 + k * 0.12, 0.7)), out = eOut(P(t, C0 - 0.3, 0.35));
+    op(d, trIn ? clamp(P(t, R0 + 0.15 + k * 0.12, 0.2)) * (1 - out) : 0);
+    d.style.transform = `translate(${((k ? 1 : -1) * (1 - p) * 260).toFixed(1)}px,${(Math.sin(t * 1.2 + k * 2) * 5 + out * 40).toFixed(1)}px)`;
   });
-  op(S.wall, trO); S.wall.style.transform = `scaleY(${easeInOut(prog(t, R0 + 1.2, R0 + 2.0)).toFixed(3)})`;
-  op(S.shield, trO * smooth(prog(t, R0 + 1.9, R0 + 2.4)));
-  S.shield.style.transform = `scale(${lerp(0.85, 1, easeOut(prog(t, R0 + 1.9, R0 + 2.5))).toFixed(3)})`;
+  const wp = eIn(P(t, R0 + 0.9, 0.5)), sp = eLand(P(t, R0 + 1.4, 0.5)), tout = 1 - eOut(P(t, C0 - 0.3, 0.35));
+  op(S.wall, trIn ? wp * tout : 0); S.wall.style.transform = `scaleY(${wp.toFixed(3)})`;
+  op(S.shield, trIn ? clamp(P(t, R0 + 1.4, 0.15)) * tout : 0); S.shield.style.transform = `scale(${(0.6 + 0.4 * sp).toFixed(3)})`;
 
-  // ---- close ----
-  const [c0, c1, c2] = S.closeS;
-  const w0 = win(t, c0.start, c0.end + 1), w1 = win(t, c1.start, c1.end + 1), w2 = win(t, c2.start, c2.end + 1);
-  op(S.closeLine, w0.o); S.closeLine.style.transform = `translateY(${w0.y.toFixed(1)}px)`;
-  op(S.cta, w1.o); S.cta.style.transform = `translate(-50%, ${w1.y.toFixed(1)}px)`;
-  op(S.contact, w2.o);
+  // ---- CTA: logo hit, tagline, button pressed by the cursor, contact ----
+  const lp = eIn(P(t, C0, 0.9));
+  op(S.logo, t >= C0 ? clamp(P(t, C0, 0.15)) : 0);
+  S.logo.style.transform = `scale(${(lerp(1.35, 1, lp) + 0.015 * P(t, C0 + 1, 5)).toFixed(4)})`;
+  S.logo.style.filter = `blur(${((1 - lp) * 18).toFixed(1)}px)`;
+  const [c0, c1, c2] = S.cs;
+  const tg = eIn(P(t, c0.start, 0.8)); op(S.tag, t >= c0.start ? tg : 0); S.tag.style.transform = `translateY(${((1 - tg) * 30).toFixed(1)}px)`; S.tag.style.filter = `blur(${((1 - tg) * 10).toFixed(1)}px)`;
+  const bt = eLand(P(t, c1.start, 0.6)), press = Math.sin(Math.PI * P(t, C0 + 3.4, 0.16));
+  op(S.btn, t >= c1.start ? clamp(P(t, c1.start, 0.2)) : 0);
+  S.btn.style.transform = `translateX(-50%) scale(${(lerp(0.7, 1, bt) - 0.04 * press).toFixed(4)})`;
+  const ct = eIn(P(t, c2.start, 0.8)); op(S.contact, t >= c2.start ? ct : 0); S.contact.style.transform = `translateY(${((1 - ct) * 20).toFixed(1)}px)`;
 
-  // ---- on-screen lines ----
-  for (const { d, s } of S.lines) { const w = win(t, s.start, s.end); op(d, w.o); d.style.transform = `translateY(${w.y.toFixed(1)}px)`; }
+  // ---- cursor: onboard click (suggested question) and CTA click (button) ----
+  let cur = null, clickT = null;
+  const curve = (a, b, c, p) => [lerp(lerp(a[0], c[0], p), lerp(c[0], b[0], p), p), lerp(lerp(a[1], c[1], p), lerp(c[1], b[1], p), p)];
+  if (t >= O0 + 0.9 && t < R0 - 0.1) { const p = eMove(P(t, O0 + 1.0, 1.4)); cur = curve([1700, 980], [1225, 553], [1600, 640], p); clickT = O0 + 2.5; }
+  if (t >= C0 + 1.9 && t < END) { const p = eMove(P(t, C0 + 2.0, 1.3)); cur = curve([1500, 1000], [1010, 650], [1400, 700], p); clickT = C0 + 3.4; }
+  op(S.cursor, cur ? 1 : 0);
+  if (cur) {
+    const press2 = Math.sin(Math.PI * P(t, clickT, 0.08));
+    S.cursor.style.transform = `translate(${cur[0].toFixed(1)}px,${cur[1].toFixed(1)}px) scale(${(1 - 0.1 * press2).toFixed(3)})`;
+    const rp = P(t, clickT, 0.4); op(S.ripple, t >= clickT && rp < 1 ? 0.6 * (1 - rp) : 0);
+    S.ripple.style.left = (cur[0] + 4) + 'px'; S.ripple.style.top = (cur[1] + 4) + 'px'; S.ripple.style.transform = `scale(${(0.1 + 0.9 * eIn(rp)).toFixed(3)})`;
+  } else op(S.ripple, 0);
+
+  // ---- type ----
+  for (const k of S.lines) drawLine(k, t);
 }
