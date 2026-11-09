@@ -133,12 +133,12 @@ export async function setup(ctx) {
   S.top = card(persp, 'chat-top.jpg');
   S.reveal = div('revealmask', '', S.top.cam);
   S.topHi = hiBox(S.top, 0.276, 0.382, 0.726, 0.438);
-  S.mhzHi = hiBox(S.top, 0.598, 0.690, 0.653, 0.720);
+  S.mhzHi = hiBox(S.top, 0.597, 0.6925, 0.654, 0.7175);
   S.flash = div('flash', '', S.top.el);
   S.qstrip = div('qstrip', '', S.top.el);
   S.qpin = div('qpin', '<b>Q</b><span>What did Noa leave unfinished before she left?</span>', S.top.el);
-  S.src = card(persp, 'chat-source.jpg');
-  S.passHi = hiBox(S.src, 0.288, 0.586, 0.471, 0.664); S.tabHi = hiBox(S.src, 0.283, 0.703, 0.424, 0.733);
+  S.src = card(persp, 'chat-source3.jpg');
+  S.passHi = hiBox(S.src, 0.568, 0.585, 0.757, 0.668); S.tabHi = hiBox(S.src, 0.566, 0.703, 0.706, 0.734);
   S.lib = card(persp, 'library.jpg');
   S.libHi = hiBox(S.lib, 0.17, 0.49, 0.988, 0.99);
   S.logs = card(persp, 'logs.jpg');
@@ -201,7 +201,7 @@ export function render(t, ctx) {
   const askPose = { x: 0, y: lerp(200, 70, settle), rx: lerp(14, 4, settle) + drift * 0.3, ry: lerp(-12, -3, settle) + drift * 0.6, s: 0.9 * lerp(0.9, 1, settle) };
   if (t < A0 + 2.5) {
     pose(S.typed, { ...askPose, o: clamp(P(t, A0 - 0.3, 0.2)) });
-    setCam(S.typed, 1 + 0.65 * eMove(P(t, A0 + 0.1, 0.7)), 0.48, 0.9);
+    setCam(S.typed, 1 + 1.2 * eMove(P(t, A0 + 0.1, 0.7)), 0.33, 0.89);
     const x0 = 0.247, x1 = 0.445, y0 = 0.874, y1 = 0.908, p = P(t, A0 + 0.5, 1.1);
     const xm = lerp(x0, x1 + 0.006, p);
     Object.assign(S.mask.style, { left: (xm * 100) + '%', top: (y0 * 100) + '%', width: ((x1 + 0.012 - xm) * 100) + '%', height: ((y1 - y0) * 100) + '%' });
@@ -227,7 +227,7 @@ export function render(t, ctx) {
   if (t >= A0 + 6.05 && t < F0 + 0.5) {
     const z = eIn(P(t, A0 + 6.05, 0.45));
     const k = 2.4 + 0.05 * P(t, A0 + 6.5, 4.0);
-    const b = band(S.src, k, 0.38, 0.774, 0.586, 0.736, 0.279, 0.4715);
+    const b = band(S.src, k, 0.66, 0.774, 0.582, 0.738, 0.5665, 0.762, 10);
     clipTo(S.src, b);
     const SB = 1.4, base = { x: b.dx * SB, y: (b.dy + 30) * SB, rx: 2 + drift * 0.3, ry: -2 + drift * 0.5, s: SB * lerp(1.1, 1, z), o: clamp(P(t, A0 + 6.05, 0.08)) };
     pose(S.src, t >= F0 - 0.05 ? whip(t, F0 - 0.05, -1, false, base) : base);
@@ -255,7 +255,7 @@ export function render(t, ctx) {
   if (t >= L0 - 0.1 && t < R0 + 0.4) {
     const z = eMove(P(t, L0 + 0.9, 0.8));
     const k = lerp(1, 3.0, z) + 0.05 * P(t, L0 + 1.7, 2.3);
-    const b = band(S.logs, k, 0.5, 0.826, 0.812, 0.8335, 0.4152, 0.5885, 16);
+    const b = band(S.logs, k, 0.5, 0.826, 0.812, 0.8335, 0.4127, 0.5877, 8);
     clipTo(S.logs, b, z);
     const SL = lerp(0.9, 1.4, z), base = { x: b.dx * z * SL, y: lerp(70, (b.dy + 20) * SL, z), rx: 3 + drift * 0.3, ry: -3 + drift * 0.5, s: SL };
     let p = whip(t, L0 - 0.1, 1, true, base);

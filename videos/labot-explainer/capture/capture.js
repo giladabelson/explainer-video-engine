@@ -45,5 +45,10 @@ const secret = fs.readFileSync('.env.development', 'utf8').match(/^COOKIE_PASSWO
     const chip = page.locator('[class*="citation"] button, [class*="chip"]').first();
     await chip.scrollIntoViewIfNeeded(); await chip.hover();
   });
+  await shot('chat-source3', async () => {
+    await ask(); await page.keyboard.press('Enter'); await page.waitForTimeout(4000);
+    const chip = page.locator('[class*="citation"] button, [class*="chip"]').nth(2);
+    await chip.scrollIntoViewIfNeeded(); await chip.hover();
+  });
   await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });

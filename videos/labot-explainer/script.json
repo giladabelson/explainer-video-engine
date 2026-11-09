@@ -41,12 +41,12 @@
      "say": "Ask your lab anything.",
      "show": "Ask your lab *anything.*",
      "at": 0.2,
-     "end": 6.0
+     "end": 6.15
     },
     {
      "say": "Every answer shows where it came from.",
      "show": "Every answer shows *where it came from.*",
-     "at": 6.2,
+     "at": 6.0,
      "end": 10.5
     }
    ],
