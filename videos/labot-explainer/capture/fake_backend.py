@@ -73,6 +73,25 @@ for _a in answers:
         _f = _os.path.join(SEED, "docs", _c.get("source_filename") or "")
         if _c.get("document_id") and _os.path.isfile(_f): DOCS[_c["document_id"]] = _c["source_filename"]
 
+# Librarian contradictions screen (WO #23). The one planted contradiction from STORY_BIBLE.md:
+# SOP v1 says 28.5 C, the 2026 report says 31.2 C. Quotes are verbatim from the two seed docs
+# (markdown bold stripped); document ids are the production ones from the recorded citations.
+# rationale/confidence are left empty rather than invented. Enabled only with LIBRARIAN=1, because
+# the flag rides on /api/admin/labs/<lab>/navigation, which every layout reads.
+LIBRARIAN = _os.environ.get("LIBRARIAN") == "1"
+CASES = [{
+    "id": "ule-setpoint", "status": "open", "verdict": "value_mismatch", "confidence": None, "rationale": None,
+    "safety": False, "subject": "ULE reference cavity", "topic": "Zero-crossing temperature setpoint",
+    "required_role": "admin", "created_at": None, "ruling": None, "can_rule": True,
+    "a": {"claim_id": "c-sop-v1", "document_id": "fc8d3dd5bfa6e93d", "title": "sop_ule_cavity_temperature_v1.md",
+          "doc_type": "Report", "page": 1, "quote": "Zero-crossing temperature setpoint: 28.5 C.",
+          "modality": "value", "value": 28.5, "unit": "C", "conditions": None},
+    "b": {"claim_id": "c-report-2026", "document_id": "e26911510b286053", "title": "report_ule_zero_crossing_2026.md",
+          "doc_type": "Report", "page": 1,
+          "quote": "The new zero-crossing is 31.2 C (fit uncertainty +/- 0.15 C). This is 2.7 C above the value in the SOP \"ULE reference cavity temperature stabilization\" (v1, 2025), which gives 28.5 C.",
+          "modality": "value", "value": 31.2, "unit": "C", "conditions": None},
+}]
+
 ENTRIES = sorted((entry(e) for e in journal), key=lambda x: x["created_at"], reverse=True)
 if __import__("os").environ.get("EN_ONLY") == "1":   # English-only feed for an English video (subset of the same real entries)
     ENTRIES = [e for e in ENTRIES if not re.search("[\u0590-\u05FF]", e["text"])]
@@ -122,6 +141,12 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("content-type", "text/markdown; charset=utf-8")
             self.send_header("content-disposition", f'inline; filename="{DOCS[m.group(1)]}"')
             self.send_header("content-length", len(b)); self.end_headers(); self.wfile.write(b); return
+        if LIBRARIAN and p == f"/api/admin/labs/{LAB}/navigation": return self.send_json({"features": {"librarian": True}})
+        if LIBRARIAN and p == "/api/librarian/contradictions":
+            st = q.get("status", ["open"])[0]
+            cs = [c for c in CASES if (c["status"] == "resolved") == (st == "resolved")]
+            return self.send_json({"cases": cs, "counts": {"open": 1, "resolved": 0, "safety_open": 0}, "safety_owner_role": "admin"})
+        if LIBRARIAN and p == "/api/librarian/deviations": return self.send_json([])
         if p == "/equipment/inventory": return self.send_json({"version": 1, "items": EQUIP, "counter": len(EQUIP)})
         if p == "/equipment/usage-log": return self.send_json(USAGE)
         if p == "/equipment/usage-stats": return self.send_json({"total_events": len(USAGE), "by_person": [], "by_item": []})
