@@ -140,8 +140,12 @@ export async function setup(ctx) {
   S.flash = div('flash', '', S.top.el);
   S.qstrip = div('qstrip', '', S.top.el);
   S.qpin = div('qpin', '<b>Q</b><span>What did Noa leave unfinished before she left?</span>', S.top.el);
-  S.src = card(persp, 'chat-source3.jpg');
-  S.passHi = hiBox(S.src, 0.568, 0.585, 0.757, 0.668); S.tabHi = hiBox(S.src, 0.566, 0.703, 0.706, 0.734);
+  // source 2 of the real answer: passage strip + its file tab, two crops of the same real screen
+  S.src = card(persp, 'chat-source2.jpg');
+  S.passHi = hiBox(S.src, 0.433, 0.587, 0.4625, 0.606);
+  Object.assign(S.passHi.style, { border: 'none', borderRadius: '6px', background: 'rgba(46,169,176,0.38)', mixBlendMode: 'screen' });
+  S.srcTab = card(persp, 'chat-source2.jpg');
+  S.tabHi = hiBox(S.srcTab, 0.424, 0.703, 0.566, 0.735);
   S.lib = card(persp, 'library.jpg');
   S.libHi = hiBox(S.lib, 0.17, 0.49, 0.988, 0.99);
   S.logs = card(persp, 'logs.jpg');
@@ -150,6 +154,8 @@ export async function setup(ctx) {
 
   S.eq = card(persp, 'equipment.jpg');
   S.eqHi = hiBox(S.eq, 0.19, 0.335, 0.628, 0.405);
+  S.locHi = hiBox(S.eq, 0.193, 0.361, 0.226, 0.382);
+  Object.assign(S.locHi.style, { border: 'none', borderRadius: '5px', background: 'rgba(46,169,176,0.45)', mixBlendMode: 'screen' });
   S.graph = card(persp, 'graph.jpg', 'graphcard');
   S.ring = div('hi', '', S.graph.cam); Object.assign(S.ring.style, { borderRadius: '50%' });
   S.fly = FILES.slice(0, 6).map(([k, name]) => div('chip', icon(k) + `<span>${name}</span>`, root));
@@ -236,13 +242,19 @@ export function render(t, ctx) {
   if (t >= A0 + 6.55 && t < F0 + 0.5) {
     const z = eIn(P(t, A0 + 6.55, 0.45));
     const k = 2.4;
-    const b = band(S.src, k, 0.66, 0.774, 0.582, 0.738, 0.5712, 0.762, 10);
+    const SB = 1.4;
+    const b = band(S.src, k, 0.52, 0.62, 0.5872, 0.6548, 0.4325, 0.6105, 8);
     clipTo(S.src, b);
-    const SB = 1.4, base = { x: b.dx * SB, y: (b.dy + 30) * SB, rx: 0, ry: 0, s: SB * lerp(1.1, 1, z), o: clamp(P(t, A0 + 6.55, 0.08)) };
-    pose(S.src, t >= F0 - 0.05 ? whip(t, F0 - 0.05, -1, false, base) : base);
-    S.tab = [960 + SB * (b.dx + b.xAt(0.33) - 670), 540 + SB * (b.dy + 30 + b.yAt(0.722) - 419)];
-    drawHi(S.passHi, t, A0 + 6.9, F0 + 0.5); drawHi(S.tabHi, t, A0 + 7.8, F0 + 0.5);
-  } else op(S.src.el, 0);
+    const bt = band(S.srcTab, k, 0.52, 0.62, 0.7005, 0.7365, 0.4245, 0.5665, 6);
+    clipTo(S.srcTab, bt);
+    const hA = (b.bot - b.top) * SB, hB = (bt.bot - bt.top) * SB, wA = (b.right - b.left) * SB, wB = (bt.right - bt.left) * SB;
+    const cyA = 560 - (hA + 22 + hB) / 2 + hA / 2, cyB = cyA + hA / 2 + 22 + hB / 2;
+    const baseA = { x: b.dx * SB, y: cyA - 540 + b.dy * SB, rx: 0, ry: 0, s: SB * lerp(1.1, 1, z), o: clamp(P(t, A0 + 6.55, 0.08)) };
+    const baseB = { x: bt.dx * SB - (wA - wB) / 2, y: cyB - 540 + bt.dy * SB, rx: 0, ry: 0, s: SB * lerp(1.1, 1, z), o: clamp(P(t, A0 + 7.3, 0.15)) };
+    pose(S.src, t >= F0 - 0.05 ? whip(t, F0 - 0.05, -1, false, baseA) : baseA);
+    pose(S.srcTab, t >= F0 - 0.05 ? whip(t, F0 - 0.05, -1, false, baseB) : baseB);
+    drawHi(S.passHi, t, A0 + 7.0, F0 + 0.5); drawHi(S.tabHi, t, A0 + 7.8, F0 + 0.5);
+  } else { op(S.src.el, 0); op(S.srcTab.el, 0); }
 
   // ---- files: card on the right, chips fly in ----
   if (t >= F0 - 0.1 && t < L0 + 0.5) {
@@ -282,7 +294,7 @@ export function render(t, ctx) {
     let p = whip(t, E0 - 0.1, 1, true, base);
     if (t >= G0 - 0.05) p = whip(t, G0 - 0.05, -1, false, base);
     pose(S.eq, p);
-    drawHi(S.eqHi, t, E0 + 1.4, G0 + 0.3, 0.35);
+    drawHi(S.eqHi, t, E0 + 1.4, G0 + 0.3, 0.35); drawHi(S.locHi, t, E0 + 2.4, G0 + 0.3, 0);
   } else op(S.eq.el, 0);
   // ---- knowledge graph (real production screenshot of the demo lab) ----
   if (t >= G0 - 0.1 && t < C0 + 0.4) {
@@ -290,10 +302,10 @@ export function render(t, ctx) {
     let p = { x: 0, y: 70, rx: lerp(10, 0, z), ry: 0, s: lerp(0.7, 0.92, z), o: clamp(P(t, G0 - 0.1, 0.15)) };
     if (t >= C0 - 0.05) p = { ...p, o: 1 - clamp(P(t, C0 - 0.05, 0.25)) };
     pose(S.graph, p);
-    setCam(S.graph, 1, 0.5, 0.5);
-    const ph = ((t - G0 - 0.8) / 1.2) % 1, rs = 30 + 200 * eIn(Math.max(0, ph));
-    Object.assign(S.ring.style, { left: `calc(42% - ${rs / 2}px)`, top: `calc(40% - ${rs / 2}px)`, width: rs + 'px', height: rs + 'px' });
-    op(S.ring, t > G0 + 0.8 && t < C0 - 0.3 ? (1 - ph) * 0.9 : 0);
+    setCam(S.graph, 1 + 0.6 * eMove(P(t, G0 + 0.6, 0.9)), 0.735, 0.43);
+    const ph = ((t - G0 - 1.5) / 1.0) % 1, rs = 40 + 160 * eIn(Math.max(0, ph));
+    Object.assign(S.ring.style, { left: `calc(73.5% - ${rs / 2}px)`, top: `calc(43% - ${rs / 2}px)`, width: rs + 'px', height: rs + 'px', borderWidth: '4px' });
+    op(S.ring, t > G0 + 1.5 && t < C0 - 0.3 ? (1 - ph) : 0);
   } else op(S.graph.el, 0);
 
   // ---- trust ----

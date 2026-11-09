@@ -52,5 +52,10 @@ const secret = fs.readFileSync('.env.development', 'utf8').match(/^COOKIE_PASSWO
   });
   await shot('equipment', async () => { await page.goto(BASE + '/equipment', { waitUntil: 'networkidle' }); await page.waitForTimeout(1500); });
   await shot('home', async () => { await page.goto(BASE + '/', { waitUntil: 'networkidle' }); await page.waitForTimeout(2500); });
+  await shot('chat-source2', async () => {
+    await ask(); await page.keyboard.press('Enter'); await page.waitForTimeout(4000);
+    const chip = page.locator('[class*="citation"] button, [class*="chip"]').nth(1);
+    await chip.scrollIntoViewIfNeeded(); await chip.hover();
+  });
   await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });

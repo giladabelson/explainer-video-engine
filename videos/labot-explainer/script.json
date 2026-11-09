@@ -99,8 +99,8 @@
    "noWhoosh": true,
    "sentences": [
     {
-     "say": "Your lab's files, logs and emails.",
-     "show": "Your lab's *files, logs and emails.*",
+     "say": "Your lab's files and emails.",
+     "show": "Your lab's *files and emails.*",
      "at": 0.2,
      "end": 3.7
     },
@@ -191,14 +191,14 @@
   {
    "id": "graph",
    "kind": "result",
-   "duration": 5.5,
+   "duration": 4.5,
    "noWhoosh": true,
    "sentences": [
     {
      "say": "Labot maps people, equipment and documents.",
      "show": "Labot maps *people, equipment and documents.*",
      "at": 0.2,
-     "end": 5.4
+     "end": 4.45
     }
    ],
    "cues": []
@@ -206,12 +206,12 @@
   {
    "id": "cta",
    "kind": "summary",
-   "duration": 6.5,
+   "duration": 7.5,
    "noWhoosh": true,
    "stillOk": [
     [
      2.6,
-     6.5
+     7.5
     ]
    ],
    "sentences": [
@@ -219,25 +219,25 @@
      "say": "Labot. Your lab's memory.",
      "show": "Your lab's memory.",
      "at": 0.6,
-     "end": 6.5
+     "end": 7.5
     },
     {
      "say": "Try it with your lab's documents.",
      "show": "Try it with your lab's documents",
      "at": 1.1,
-     "end": 6.5
+     "end": 7.5
     },
     {
      "say": "Each lab's data stays separate.",
      "show": "Each lab's data stays separate.",
      "at": 1.5,
-     "end": 6.5
+     "end": 7.5
     },
     {
      "say": "Contact details are on screen.",
      "show": "CONTACT US: labot.lab.intelligate@gmail.com · 054-7415660 · 050-5893142",
      "at": 1.8,
-     "end": 6.5
+     "end": 7.5
     }
    ],
    "cues": [
