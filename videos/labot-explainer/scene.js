@@ -98,26 +98,35 @@ function whip(t, a, dir, inbound, base) {
 }
 
 let S = {};
+// a horizontal band of a card: zoom k about (fx, fy), keep only rows f0..f1 (fractions of the screenshot),
+// optionally only columns up to c1; returns the clip + offsets that centre the band on the card
+function band(c, k, fx, fy, f0, f1, c0 = 0, c1 = 1, pad = 14) {
+  setCam(c, k, fx, fy);
+  const yAt = f => c.h * (k * f - (k - 1) * fy), xAt = f => c.w * (k * f - (k - 1) * fx);
+  const top = yAt(f0) - pad, bot = yAt(f1) + pad, left = Math.max(0, xAt(c0) - pad), right = Math.min(c.w, xAt(c1) + pad);
+  return { top, bot, left, right, dy: c.h / 2 - (top + bot) / 2, dx: c.w / 2 - (left + right) / 2, xAt, yAt };
+}
+function clipTo(c, b, z = 1) {
+  c.el.style.clipPath = `inset(${(b.top * z).toFixed(1)}px ${((c.w - b.right) * z).toFixed(1)}px ${((c.h - b.bot) * z).toFixed(1)}px ${(b.left * z).toFixed(1)}px round 16px)`;
+}
+
 export async function setup(ctx) {
   const root = div('layer', '', document.getElementById('cards'));
   S.T = ctx.timing; const tj = ctx.tj;
 
-  // background
-  S.blobs = [['#2EA9B0', 0.22, 900], ['#5B9ED6', 0.16, 820], ['#8EE3D6', 0.22, 700]].map(([c, a, s]) => {
+  S.blobs = [['#2EA9B0', 0.20, 900], ['#5B9ED6', 0.14, 820], ['#8EE3D6', 0.22, 700]].map(([c, a, s]) => {
     const b = div('blob', '', root); Object.assign(b.style, { width: s + 'px', height: s + 'px', background: c, opacity: a, left: -s / 2 + 'px', top: -s / 2 + 'px' }); return b;
   });
   S.grid = div('grid', '', root);
 
-  // hook chips (real file names) drifting behind the type
+  // hook chips: two bands, laid out on a grid so they never overlap each other or the headline
   const r = rng(11);
   S.chips = FILES.map(([k, name], i) => {
     const c = div('chip', icon(k) + `<span>${name}</span>`, root);
-    // two bands (top and bottom) so the chips never cross the headline in the middle
     const top = i % 2 === 0, col = Math.floor(i / 2);
-    return { c, x: 120 + col * 400 + (top ? 0 : 180) + r() * 60, y: top ? 110 + r() * 150 : 800 + r() * 150, rot: (r() - 0.5) * 10, ph: r() * 6, sp: 0.6 + r() * 0.6 };
+    return { c, x: (top ? 90 : 300) + col * 470 + r() * 30, y: (top ? 120 : 850) + (col % 2) * 70 + r() * 20, rot: (r() - 0.5) * 8, ph: r() * 6, sp: 0.6 + r() * 0.6 };
   });
 
-  // cards
   const persp = div('persp', '', root);
   S.typed = card(persp, 'chat-typed.jpg');
   S.mask = div('typemask', '', S.typed.cam); S.caret = div('caret', '', S.typed.cam);
@@ -125,21 +134,16 @@ export async function setup(ctx) {
   S.reveal = div('revealmask', '', S.top.cam);
   S.topHi = hiBox(S.top, 0.276, 0.382, 0.735, 0.438);
   S.flash = div('flash', '', S.top.el);
+  S.qpin = div('qpin', '<b>Q</b><span>What did Noa leave unfinished before she left?</span>', S.top.el);
   S.src = card(persp, 'chat-source.jpg');
   S.passHi = hiBox(S.src, 0.288, 0.586, 0.471, 0.664); S.tabHi = hiBox(S.src, 0.283, 0.703, 0.424, 0.733);
   S.lib = card(persp, 'library.jpg');
   S.libHi = hiBox(S.lib, 0.17, 0.49, 0.988, 0.99);
   S.logs = card(persp, 'logs.jpg');
-  S.logsHi = hiBox(S.logs, 0.183, 0.573, 0.807, 0.73);
-  S.graph = card(persp, 'graph.jpg', 'graphcard');
-  S.ring = div('hi', '', S.graph.cam); Object.assign(S.ring.style, { borderRadius: '50%' });
-  S.onb = card(persp, 'chat-typed.jpg');
-  S.onbHi = hiBox(S.onb, 0.326, 0.49, 0.494, 0.533);
+  S.logsHi = hiBox(S.logs, 0.412, 0.812, 0.587, 0.838);
 
-  // files flying into the library
   S.fly = FILES.slice(0, 6).map(([k, name]) => div('chip', icon(k) + `<span>${name}</span>`, root));
 
-  // trust
   S.labs = [0, 1].map(k => {
     const d = div('lab', `<div class="nm ${k ? 'mut' : ''}">${k ? 'Another lab' : 'Your lab'}</div>`, root);
     d.style.left = (k ? 1080 : 320) + 'px';
@@ -152,171 +156,148 @@ export async function setup(ctx) {
   });
   S.wall = div('wall', '', root); S.shield = div('shield', icon('shield'), root);
 
-  // CTA
   S.logo = document.createElement('img'); S.logo.className = 'logo'; S.logo.src = A + 'labot-logo-dark.png'; root.appendChild(S.logo);
   const cs = tj.sentences.filter(s => s.beat === 'cta');
   S.tag = div('tag', cs[0].show, root); S.btn = div('btn', cs[1].show, root); S.contact = div('contact', cs[2].show, root); S.cs = cs;
 
-  // cursor (on top of everything)
   S.ripple = div('ripple', '', root);
   S.cursor = div('cursor', '<svg viewBox="0 0 24 24" width="40" height="40"><path d="M4 2l15 10-6.5 1.5L16 21l-3 1.3-3.4-7.6L4 19z" fill="#0F1117" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>', root);
 
-  // kinetic lines
-  const place = { hook: 'center', ask: 'left', files: 'left', logs: 'left', onboard: 'left', trust: 'top' };
-  S.lines = tj.sentences.filter(s => s.beat !== 'cta').map((s, i) => kline(root, s, s.beat === 'ask' && s.i === 1 ? 'top' : place[s.beat], i === 0 ? 0.75 : 0));
+  const place = { hook: 'center', ask: 'top', files: 'left', logs: 'top', trust: 'top' };
+  S.lines = tj.sentences.filter(s => s.beat !== 'cta').map((s, i) => kline(root, s, place[s.beat], i === 0 ? 0.75 : 0));
 
   await Promise.all([...root.querySelectorAll('img')].map(i => i.decode()));
-  const im = S.typed.cam.querySelector('img'); S.mask.style.background = sample(im, 0.6, 0.892);
+  S.mask.style.background = sample(S.typed.cam.querySelector('img'), 0.6, 0.892);
   S.reveal.style.background = sample(S.top.cam.querySelector('img'), 0.255, 0.6);
 }
 
 export function render(t, ctx) {
   const T = S.T, st = id => T.beat(id).start;
-  const A0 = st('ask'), F0 = st('files'), L0 = st('logs'), R0 = st('trust'), C0 = st('cta'), END = T.duration, O0 = 1e9;
+  const A0 = st('ask'), F0 = st('files'), L0 = st('logs'), R0 = st('trust'), C0 = st('cta'), END = T.duration;
+  const drift = Math.sin(t * 0.5) * 1.2;
 
-  // ---- background: slow drifting blobs + grid parallax ----
+  // background
   const bp = [[0.22, 0.30, 0.11, 0.07], [0.78, 0.72, 0.09, 0.13], [0.62, 0.18, 0.07, 0.10]];
   S.blobs.forEach((b, i) => {
     const [cx, cy, fx, fy] = bp[i];
-    const x = 1920 * cx + Math.sin(t * fx + i) * 260, y = 1080 * cy + Math.cos(t * fy + i * 2) * 160;
-    b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(1 + 0.08 * Math.sin(t * 0.3 + i)).toFixed(3)})`;
+    b.style.transform = `translate(${(1920 * cx + Math.sin(t * fx + i) * 260).toFixed(1)}px,${(1080 * cy + Math.cos(t * fy + i * 2) * 160).toFixed(1)}px) scale(${(1 + 0.08 * Math.sin(t * 0.3 + i)).toFixed(3)})`;
   });
   S.grid.style.transform = `translate(${((t * 6) % 34).toFixed(2)}px,${((t * 3) % 34).toFixed(2)}px)`;
   document.getElementById('stage').style.opacity = (1 - eOut(P(t, END - 0.5, 0.5))).toFixed(3);
 
-  // ---- hook: chips orbit softly, then rush to the centre (match cut into the prompt) ----
-  const rush = eMove(P(t, A0 - 0.6, 0.7));
+  // ---- hook chips: drift, then rush into the prompt (match cut) ----
+  const rush = eMove(P(t, A0 - 0.55, 0.6));
   S.chips.forEach((c, i) => {
-    const appear = eIn(P(t, -0.6 + i * 0.12, 0.9));
-    const dx = Math.sin(t * c.sp + c.ph) * 18, dy = Math.cos(t * c.sp * 0.8 + c.ph) * 14 - t * 6;
-    const x = lerp(c.x + dx, 860, rush), y = lerp(c.y + dy, 760, rush);
-    op(c.c, appear * (1 - clamp(rush * 1.3)) * (t < A0 + 0.3 ? 1 : 0) * 0.92);
+    const appear = eIn(P(t, -0.6 + i * 0.1, 0.9));
+    const x = lerp(c.x + Math.sin(t * c.sp + c.ph) * 16, 860, rush), y = lerp(c.y + Math.cos(t * c.sp * 0.8 + c.ph) * 12, 700, rush);
+    op(c.c, t < A0 + 0.1 ? appear * (1 - clamp(rush * 1.3)) * 0.92 : 0);
     c.c.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(c.rot * (1 - rush)).toFixed(2)}deg) scale(${(0.9 + 0.1 * appear - 0.4 * rush).toFixed(3)})`;
   });
 
-  // ---- ask: prompt card arrives, question types, answer drops on the beat, push to the source ----
-  const settle = eIn(P(t, A0 - 0.3, 1.3)), drift = Math.sin(t * 0.5) * 1.2;
-  const side = 1;     // card on the right from the start, the line on the left
-  const askPose = (o) => ({ x: lerp(0, 330, side), y: lerp(160, 0, settle) + 20 * side, rx: lerp(16, 6, settle) + drift * 0.3, ry: lerp(-18, -8, settle) - 4 * side + drift,
-    s: lerp(0.86, 1, settle) * lerp(1, 0.70, side), o });
-  if (t < A0 + 4.2) {
-    pose(S.typed, askPose(clamp(P(t, A0 - 0.3, 0.25)) * (t < A0 + 3.9 ? 1 : 0)));
-    setCam(S.typed, 1 + 0.65 * eMove(P(t, A0 + 0.3, 0.9)), 0.48, 0.9);
-    const x0 = 0.247, x1 = 0.445, y0 = 0.874, y1 = 0.908, p = P(t, A0 + 0.95, 1.6);
+  // ---- ask: centred card under a top caption ----
+  const settle = eIn(P(t, A0 - 0.3, 1.0));
+  const askPose = { x: 0, y: lerp(200, 70, settle), rx: lerp(14, 4, settle) + drift * 0.3, ry: lerp(-12, -3, settle) + drift * 0.6, s: 0.9 * lerp(0.9, 1, settle) };
+  if (t < A0 + 3.0) {
+    pose(S.typed, { ...askPose, o: clamp(P(t, A0 - 0.3, 0.2)) });
+    setCam(S.typed, 1 + 0.65 * eMove(P(t, A0 + 0.1, 0.7)), 0.48, 0.9);
+    const x0 = 0.247, x1 = 0.445, y0 = 0.874, y1 = 0.908, p = P(t, A0 + 0.5, 1.6);
     const xm = lerp(x0, x1 + 0.006, p);
     Object.assign(S.mask.style, { left: (xm * 100) + '%', top: (y0 * 100) + '%', width: ((x1 + 0.012 - xm) * 100) + '%', height: ((y1 - y0) * 100) + '%' });
     op(S.mask, p < 1 ? 1 : 0);
     Object.assign(S.caret.style, { left: (xm * 100) + '%', top: (y0 * 100) + '%', height: ((y1 - y0) * 100) + '%' });
     op(S.caret, (p > 0 && p < 1) || Math.floor(t * 2.4) % 2 === 0 ? 1 : 0);
   } else op(S.typed.el, 0);
-  // answer (the music drops here)
-  if (t >= A0 + 3.9 && t < A0 + 6.95) {
-    const pop = eLand(P(t, A0 + 3.95, 0.5));
-    pose(S.top, { ...askPose(1), s: askPose(1).s * lerp(0.94, 1, pop), o: 1 });
-    op(S.flash, 0.55 * (1 - P(t, A0 + 3.95, 0.25)));
-    setCam(S.top, 1 + 0.9 * eMove(P(t, A0 + 4.0, 0.9)) + 0.05 * P(t, A0 + 4.9, 2.1), 0.5, 0.46);
-    const step = Math.max(0, Math.floor((t - A0 - 4.1) / 0.125));   // one line per 16th note
-    const rtop = Math.min(0.85, 0.375 + 0.0262 * step);
-    Object.assign(S.reveal.style, { left: '25.8%', width: '49%', top: (rtop * 100) + '%', height: ((0.86 - rtop) * 100) + '%' });
-    op(S.reveal, rtop < 0.85 ? 1 : 0);
-    drawHi(S.topHi, t, A0 + 5.4, A0 + 7.2, 0.35);
+  // answer: hit on 3.0, five task lines stream in fast, then hold to read
+  if (t >= A0 + 3.0 && t < A0 + 5.6) {
+    const pop = eLand(P(t, A0 + 3.0, 0.45));
+    pose(S.top, { ...askPose, s: askPose.s * lerp(0.95, 1, pop) });
+    op(S.flash, 0.5 * (1 - P(t, A0 + 3.0, 0.22)));
+    setCam(S.top, 2.1 + 0.06 * P(t, A0 + 3.0, 2.6), 0.5, 0.5);
+    const step = Math.max(0, Math.floor((t - A0 - 3.1) / 0.11));
+    const rtop = step < 7 ? 0.375 + 0.0262 * step : 0.86;
+    Object.assign(S.reveal.style, { left: '25.8%', width: '49%', top: (rtop * 100) + '%', height: ((0.86 - rtop) * 100 + 0.1) + '%' });
+    op(S.reveal, rtop < 0.86 ? 1 : 0);
+    const qp = eLand(P(t, A0 + 3.15, 0.45)); op(S.qpin, clamp(P(t, A0 + 3.15, 0.15)));
+    S.qpin.style.transform = `translateY(${((1 - qp) * -16).toFixed(1)}px) scale(${lerp(0.9, 1, qp).toFixed(3)})`;
+    drawHi(S.topHi, t, A0 + 4.0, A0 + 5.6, 0.35);
   } else op(S.top.el, 0);
-  // source: zoom-through into a band with the passage and the file tab (the card's score row stays out of shot)
-  if (t >= A0 + 6.9 && t < F0 + 0.5) {
-    const z = eIn(P(t, A0 + 6.9, 0.45));
-    const k = 2.5 + 0.2 * eMove(P(t, A0 + 6.9, 1.2)) + 0.04 * P(t, A0 + 8.1, 3.9);
-    const fx = 0.423, fy = 0.774, Hh = 838; setCam(S.src, k, fx, fy);
-    const yAt = f => Hh * (k * f - (k - 1) * fy), top = yAt(0.586) - 14, bot = yAt(0.736) + 16;
-    S.src.el.style.clipPath = `inset(${top.toFixed(1)}px 0 ${(Hh - bot).toFixed(1)}px 0 round 20px)`;
-    const yOff = Hh / 2 - (top + bot) / 2 + 60;
-    const base = { x: 0, y: yOff, rx: 3 + drift * 0.3, ry: -3 + drift * 0.6, s: lerp(1.12, 1, z), o: clamp(P(t, A0 + 6.9, 0.08)) };
+  // source: a clean band (passage + file tab), the cursor clicks the tab
+  if (t >= A0 + 5.55 && t < F0 + 0.5) {
+    const z = eIn(P(t, A0 + 5.55, 0.45));
+    const k = 2.7 + 0.05 * P(t, A0 + 6.0, 3.5);
+    const b = band(S.src, k, 0.38, 0.774, 0.586, 0.736, 0.279, 0.4715);
+    clipTo(S.src, b);
+    const SB = 1.45, base = { x: b.dx * SB, y: (b.dy + 30) * SB, rx: 2 + drift * 0.3, ry: -2 + drift * 0.5, s: SB * lerp(1.1, 1, z), o: clamp(P(t, A0 + 5.55, 0.08)) };
     pose(S.src, t >= F0 - 0.05 ? whip(t, F0 - 0.05, -1, false, base) : base);
-    S.tab = [290 + (k * 0.30 - (k - 1) * fx) * 1340, 540 + yOff + yAt(0.722) - 419];
-    drawHi(S.passHi, t, A0 + 7.6, F0 + 0.5); drawHi(S.tabHi, t, A0 + 8.6, F0 + 0.5);
+    S.tab = [960 + SB * (b.dx + b.xAt(0.33) - 670), 540 + SB * (b.dy + 30 + b.yAt(0.722) - 419)];
+    drawHi(S.passHi, t, A0 + 5.9, F0 + 0.5); drawHi(S.tabHi, t, A0 + 6.8, F0 + 0.5);
   } else op(S.src.el, 0);
 
-  // ---- files: library whips in, real file chips fly into it ----
+  // ---- files: card on the right, chips fly in ----
   if (t >= F0 - 0.1 && t < L0 + 0.5) {
     const base = { x: 330, y: 10, rx: 6 + drift * 0.3, ry: -9 + drift, s: 0.70 };
     let p = whip(t, F0 - 0.1, 1, true, base);
     if (t >= L0 - 0.05) p = whip(t, L0 - 0.05, -1, false, base);
     pose(S.lib, p);
-    setCam(S.lib, 1 + 0.25 * eMove(P(t, F0 + 0.5, 4.5)), 0.6, 0.75);
-    drawHi(S.libHi, t, F0 + 1.8, L0, 0.3);
+    setCam(S.lib, 1 + 0.25 * eMove(P(t, F0 + 0.3, 3.5)), 0.87, 0.75);
+    drawHi(S.libHi, t, F0 + 1.4, L0, 0.3);
   } else op(S.lib.el, 0);
   S.fly.forEach((c, i) => {
-    const a = F0 + 0.4 + i * 0.13, p = eMove(P(t, a, 0.7));
+    const a = F0 + 0.3 + i * 0.12, p = eMove(P(t, a, 0.65));
     const x0 = 120 + i * 70, y0 = 1180, x1 = 1110 + (i % 2) * 120, y1 = 600 + (i % 3) * 40;
     op(c, t >= a - 0.01 && p < 1 ? Math.min(1, 1.6 * (1 - p) + 0.2) : 0);
     c.style.transform = `translate(${lerp(x0, x1, p).toFixed(1)}px,${(lerp(y0, y1, p) - Math.sin(Math.PI * p) * 60).toFixed(1)}px) scale(${lerp(1, 0.35, p).toFixed(3)}) rotate(${(lerp(-6, 4, p)).toFixed(1)}deg)`;
   });
 
-  // ---- logs: a log entry, then zoom-through into the knowledge graph ----
-  if (t >= L0 - 0.1 && t < R0 + 0.5) {
-    const base = { x: 330, y: 10, rx: 6 + drift * 0.3, ry: -9 + drift, s: 0.70 };
+  // ---- logs: full journal, then zoom into the matching line ----
+  if (t >= L0 - 0.1 && t < R0 + 0.4) {
+    const z = eMove(P(t, L0 + 0.9, 0.8));
+    const k = lerp(1, 3.3, z) + 0.05 * P(t, L0 + 1.7, 2.3);
+    const b = band(S.logs, k, 0.5, 0.826, 0.815, 0.8325, 0.4105, 0.5885, 12);
+    clipTo(S.logs, b, z);
+    const SL = lerp(0.9, 1.5, z), base = { x: b.dx * z * SL, y: lerp(70, (b.dy + 20) * SL, z), rx: 3 + drift * 0.3, ry: -3 + drift * 0.5, s: SL };
     let p = whip(t, L0 - 0.1, 1, true, base);
-    if (t >= R0 - 0.05) p = whip(t, R0 - 0.05, -1, false, base);
+    if (t >= R0 - 0.05) p = { ...base, o: 1 - clamp(P(t, R0 - 0.05, 0.2)), blur: 0 };
     pose(S.logs, p);
-    setCam(S.logs, 1 + 0.6 * eMove(P(t, L0 + 0.2, 1.4)) + 0.03 * P(t, L0 + 1.6, 2.2), 0.493, 0.9);
-    drawHi(S.logsHi, t, L0 + 1.0, R0, 0.4);
+    drawHi(S.logsHi, t, L0 + 2.0, R0 + 0.2, 0);
   } else op(S.logs.el, 0);
-  if (false) {
-    const z = eIn(P(t, L0 + 3.9, 0.9));
-    let p = { x: 0, y: 10, rx: 5 + drift * 0.3, ry: drift, s: lerp(0.55, 0.9, z), o: clamp(P(t, L0 + 3.9, 0.2)), blur: 16 * (1 - z) };
-    if (t >= O0 - 0.05) p = whip(t, O0 - 0.05, -1, false, p);
-    pose(S.graph, p);
-    setCam(S.graph, 1 + 0.12 * P(t, L0 + 3.9, 2.4), 0.42, 0.42);
-    const ph = ((t - L0 - 4.1) / 1.0) % 1, rs = 30 + 190 * eIn(Math.max(0, ph));
-    Object.assign(S.ring.style, { left: `calc(42% - ${rs / 2}px)`, top: `calc(40% - ${rs / 2}px)`, width: rs + 'px', height: rs + 'px' });
-    op(S.ring, t > L0 + 4.1 ? (1 - ph) * 0.9 : 0);
-  } else op(S.graph.el, 0);
-
-  // ---- onboard: a new student's first question (cursor picks a suggested question) ----
-  if (false) {
-    const base = { x: 330, y: 10, rx: 6 + drift * 0.3, ry: -9 + drift, s: 0.70 };
-    let p = whip(t, O0 - 0.1, 1, true, base);
-    if (t >= R0 - 0.05) p = whip(t, R0 - 0.05, -1, false, base);
-    pose(S.onb, p);
-    setCam(S.onb, 1 + 0.5 * eMove(P(t, O0 + 0.3, 1.2)), 0.41, 0.5);
-    drawHi(S.onbHi, t, O0 + 2.55, R0, 0);
-  } else op(S.onb.el, 0);
 
   // ---- trust ----
-  const trIn = t >= R0 - 0.1 && t < C0 + 0.3;
+  const trIn = t >= R0 - 0.05 && t < C0 + 0.3;
   S.labs.forEach((d, k) => {
-    const p = eLand(P(t, R0 + 0.15 + k * 0.12, 0.7)), out = eOut(P(t, C0 - 0.3, 0.35));
-    op(d, trIn ? clamp(P(t, R0 + 0.15 + k * 0.12, 0.2)) * (1 - out) : 0);
+    const p = eLand(P(t, R0 + 0.05 + k * 0.1, 0.6)), out = eOut(P(t, C0 - 0.3, 0.35));
+    op(d, trIn ? clamp(P(t, R0 + 0.05 + k * 0.1, 0.15)) * (1 - out) : 0);
     d.style.transform = `translate(${((k ? 1 : -1) * (1 - p) * 260).toFixed(1)}px,${(Math.sin(t * 1.2 + k * 2) * 5 + out * 40).toFixed(1)}px)`;
   });
   const wp = eIn(P(t, R0 + 0.3, 0.4)), sp = eLand(P(t, R0 + 0.6, 0.5)), tout = 1 - eOut(P(t, C0 - 0.3, 0.35));
   op(S.wall, trIn ? wp * tout : 0); S.wall.style.transform = `scaleY(${wp.toFixed(3)})`;
   op(S.shield, trIn ? clamp(P(t, R0 + 0.6, 0.15)) * tout : 0); S.shield.style.transform = `scale(${(0.6 + 0.4 * sp).toFixed(3)})`;
 
-  // ---- CTA: logo hit, tagline, button pressed by the cursor, contact ----
-  const lp = eIn(P(t, C0, 0.9));
-  op(S.logo, t >= C0 ? clamp(P(t, C0, 0.15)) : 0);
-  S.logo.style.transform = `scale(${(lerp(1.35, 1, lp) + 0.015 * P(t, C0 + 1, 5)).toFixed(4)})`;
-  S.logo.style.filter = `blur(${((1 - lp) * 18).toFixed(1)}px)`;
+  // ---- CTA: logo alone for 0.6 s, then tagline, button, contact ----
+  const lp = eIn(P(t, C0, 0.8));
+  op(S.logo, t >= C0 ? clamp(P(t, C0, 0.12)) : 0);
+  S.logo.style.transform = `scale(${(lerp(1.3, 1, lp) + 0.015 * P(t, C0 + 1, 4.5)).toFixed(4)})`;
+  S.logo.style.filter = `blur(${((1 - lp) * 16).toFixed(1)}px)`;
   const [c0, c1, c2] = S.cs;
-  const tg = eIn(P(t, c0.start, 0.8)); op(S.tag, t >= c0.start ? tg : 0); S.tag.style.transform = `translateY(${((1 - tg) * 30).toFixed(1)}px)`; S.tag.style.filter = `blur(${((1 - tg) * 10).toFixed(1)}px)`;
-  const bt = eLand(P(t, c1.start, 0.6)), press = Math.sin(Math.PI * P(t, C0 + 3.0, 0.16));
-  op(S.btn, t >= c1.start ? clamp(P(t, c1.start, 0.2)) : 0);
-  S.btn.style.transform = `translateX(-50%) scale(${(lerp(0.7, 1, bt) - 0.04 * press).toFixed(4)})`;
-  const ct = eIn(P(t, c2.start, 0.8)); op(S.contact, t >= c2.start ? ct : 0); S.contact.style.transform = `translateY(${((1 - ct) * 20).toFixed(1)}px)`;
+  const tg = eIn(P(t, c0.start, 0.7)); op(S.tag, t >= c0.start ? tg : 0); S.tag.style.transform = `translateY(${((1 - tg) * 30).toFixed(1)}px)`; S.tag.style.filter = `blur(${((1 - tg) * 10).toFixed(1)}px)`;
+  const bt = eLand(P(t, c1.start, 0.55)); op(S.btn, t >= c1.start ? clamp(P(t, c1.start, 0.15)) : 0);
+  S.btn.style.transform = `translateX(-50%) scale(${lerp(0.75, 1, bt).toFixed(4)})`;
+  const ct = eIn(P(t, c2.start, 0.7)); op(S.contact, t >= c2.start ? ct : 0); S.contact.style.transform = `translateY(${((1 - ct) * 20).toFixed(1)}px)`;
 
-  // ---- cursor: onboard click (suggested question) and CTA click (button) ----
-  let cur = null, clickT = null;
-  const curve = (a, b, c, p) => [lerp(lerp(a[0], c[0], p), lerp(c[0], b[0], p), p), lerp(lerp(a[1], c[1], p), lerp(c[1], b[1], p), p)];
-  if (t >= A0 + 7.5 && t < F0 - 0.1 && S.tab) { const p = eMove(P(t, A0 + 7.6, 0.9)); cur = curve([1500, 1000], S.tab, [1300, 760], p); clickT = A0 + 8.6; }
-  if (t >= C0 + 1.8 && t < END) { const p = eMove(P(t, C0 + 1.9, 1.0)); cur = curve([1560, 980], [1262, 686], [1500, 760], p); clickT = C0 + 3.0; }
-  op(S.cursor, cur ? clamp((t - (clickT - 1.1)) / 0.15) : 0);
+  // ---- cursor: only on the source tab click, always inside the band ----
+  let cur = null; const clickT = A0 + 6.8;
+  if (t >= A0 + 6.0 && t < F0 - 0.1 && S.tab) {
+    const p = eMove(P(t, A0 + 6.05, 0.7));
+    const from = [S.tab[0] + 330, S.tab[1] - 20];
+    cur = [lerp(lerp(from[0], S.tab[0] + 120, p), lerp(S.tab[0] + 120, S.tab[0], p), p), lerp(lerp(from[1], S.tab[1] + 30, p), lerp(S.tab[1] + 30, S.tab[1], p), p)];
+  }
+  op(S.cursor, cur ? clamp(P(t, A0 + 6.0, 0.15)) * (1 - clamp(P(t, F0 - 0.25, 0.15))) : 0);
   if (cur) {
-    const press2 = Math.sin(Math.PI * P(t, clickT, 0.08));
-    S.cursor.style.transform = `translate(${cur[0].toFixed(1)}px,${cur[1].toFixed(1)}px) scale(${(1 - 0.1 * press2).toFixed(3)})`;
+    const press = Math.sin(Math.PI * P(t, clickT, 0.08));
+    S.cursor.style.transform = `translate(${cur[0].toFixed(1)}px,${cur[1].toFixed(1)}px) scale(${(1 - 0.1 * press).toFixed(3)})`;
     const rp = P(t, clickT, 0.4); op(S.ripple, t >= clickT && rp < 1 ? 0.6 * (1 - rp) : 0);
     S.ripple.style.left = (cur[0] + 4) + 'px'; S.ripple.style.top = (cur[1] + 4) + 'px'; S.ripple.style.transform = `scale(${(0.1 + 0.9 * eIn(rp)).toFixed(3)})`;
   } else op(S.ripple, 0);
 
-  // ---- type ----
   for (const k of S.lines) drawLine(k, t);
 }
