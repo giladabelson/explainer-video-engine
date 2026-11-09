@@ -38,8 +38,8 @@
    "noWhoosh": true,
    "sentences": [
     {
-     "say": "Ask your lab anything.",
-     "show": "Ask your lab *anything.*",
+     "say": "Ask your lab a question.",
+     "show": "Ask your lab *a question.*",
      "at": 0.2,
      "end": 6.15
     },
