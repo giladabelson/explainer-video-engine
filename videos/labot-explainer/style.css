@@ -1,0 +1,70 @@
+/* Labot explainer: outward-facing look. Dark-first, ONE teal accent, flat cards with 1px borders. */
+#bg { background: radial-gradient(90% 80% at 50% 45%, #161b26 0%, #10131b 60%, #0c0e14 100%) !important; }
+#gl { display: none; }                      /* no 3D in this video: everything is HTML/SVG */
+#cards { font-family: 'Inter', sans-serif; color: var(--text); }
+.layer { position: absolute; inset: 0; }
+
+/* on-screen lines */
+.hl { position: absolute; font-family: 'Manrope', sans-serif; font-weight: 700; letter-spacing: -0.015em;
+  color: var(--text); line-height: 1.12; will-change: transform, opacity; }
+.hl.left { left: 150px; top: 430px; width: 760px; font-size: 64px; }
+.hl.top { left: 0; right: 0; top: 62px; text-align: center; font-size: 50px; }
+.hl.center { left: 0; right: 0; top: 140px; text-align: center; font-size: 62px; }
+.hl.sub { font-family: 'Inter', sans-serif; font-weight: 500; font-size: 34px; color: var(--muted); letter-spacing: 0; }
+.hl .ac { color: var(--accent); }
+.hl.mono { font-family: 'JetBrains Mono', monospace; font-weight: 500; font-size: 30px; color: var(--muted); letter-spacing: 0.04em; }
+
+/* line art */
+svg.art { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: visible; }
+svg.art .s { fill: none; stroke: #8494a8; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+svg.art .s.soft { stroke: #4b5666; stroke-width: 1.6; }
+svg.art .s.ac { stroke: var(--accent); }
+svg.art text { font-family: 'Manrope', sans-serif; font-weight: 700; fill: var(--text); }
+
+/* graph motif */
+svg.graph { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: visible; }
+svg.graph line { stroke: #3d4a5a; stroke-width: 1.5; }
+svg.graph line.ac { stroke: var(--accent); stroke-opacity: 0.7; }
+svg.graph circle { fill: #1c222c; stroke: #5d6b7d; stroke-width: 1.75; }
+svg.graph circle.ac { stroke: var(--accent); fill: #13262a; }
+
+/* icon node (Lucide, stroke 1.75) */
+.node { position: absolute; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%;
+  background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; will-change: transform, opacity; }
+.node svg { width: 40px; height: 40px; stroke: var(--accent); fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.node.dim svg { stroke: var(--muted); }
+
+/* email card (fresh beat) */
+.mail { position: absolute; left: 150px; top: 640px; width: 640px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 14px; padding: 26px 30px; }
+.mail .to { font-family: 'JetBrains Mono', monospace; font-size: 24px; color: var(--text); }
+.mail .st { margin-top: 12px; font-size: 22px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+.mail .st svg { width: 24px; height: 24px; stroke: var(--muted); fill: none; stroke-width: 1.75; }
+
+/* screenshot frame: flat card, 1px border; the inner .cam is pushed/panned, highlights ride with it */
+.shot { position: absolute; left: 290px; top: 190px; width: 1340px; height: 838px; border-radius: 16px; overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.10); background: #0f1117; will-change: opacity, transform; }
+.shot .cam { position: absolute; left: 0; top: 0; width: 1340px; height: 838px; transform-origin: 0 0; will-change: transform; }
+.shot img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.shot.graphshot { left: 395px; width: 1130px; height: 830px; }
+.shot.graphshot .cam { width: 1130px; height: 830px; }
+.hi { position: absolute; border: 3px solid var(--accent); border-radius: 12px;
+  box-shadow: 0 0 0 9999px rgba(8,10,14,var(--dim, 0)); will-change: clip-path, opacity; }
+.typemask { position: absolute; background: #121722; }
+.caret { position: absolute; width: 3px; background: var(--accent); }
+
+/* labs side by side (trust) */
+.lab { position: absolute; top: 330px; width: 560px; height: 420px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+.lab .nm { position: absolute; left: 28px; top: 22px; font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 26px; color: var(--text); }
+.lab .nm.mut { color: var(--muted); }
+.wall { position: absolute; left: 958px; top: 300px; width: 4px; height: 480px; border-radius: 2px; background: #2a3240; }
+.shield { position: absolute; left: 960px; top: 540px; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%;
+  background: #0f1117; border: 1px solid var(--line); display: grid; place-items: center; }
+.shield svg { width: 54px; height: 54px; stroke: var(--accent); fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* logo + close */
+.logo { position: absolute; left: 50%; top: 360px; width: 560px; margin-left: -280px; will-change: transform, opacity; }
+.cta { position: absolute; left: 50%; top: 742px; transform: translateX(-50%); padding: 20px 40px; border: 1.5px solid var(--accent);
+  border-radius: 12px; font-family: 'Manrope', sans-serif; font-weight: 600; font-size: 34px; color: var(--accent); white-space: nowrap; }
+.contact { position: absolute; left: 0; right: 0; top: 880px; text-align: center; font-family: 'JetBrains Mono', monospace;
+  font-size: 26px; color: var(--muted); letter-spacing: 0.06em; }

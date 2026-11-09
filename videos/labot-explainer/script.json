@@ -1,0 +1,46 @@
+{
+ "title": "Labot: your lab's memory",
+ "kicker": "Labot explainer for professors",
+ "voice": "none",
+ "music": "soft", "musicRoot": 110, "musicBpm": 60, "sfxGain": 0.6,
+ "wordBudget": [100, 150],
+ "beats": [
+  {"id": "hook", "kind": "hook", "duration": 6.0,
+   "sentences": [{"say": "Every year, someone leaves your lab.", "at": 1.2, "end": 5.7}]},
+  {"id": "pain", "kind": "picture", "duration": 16.0,
+   "sentences": [
+    {"say": "Why the laser is aligned this way.", "at": 0.5, "end": 4.4},
+    {"say": "The fix for the setup that drifts.", "at": 4.4, "end": 8.3},
+    {"say": "Months of vendor emails.", "at": 8.3, "end": 11.5},
+    {"say": "Notes no one else can read.", "at": 11.5, "end": 15.6}]},
+  {"id": "fresh", "kind": "picture", "duration": 7.0, "noWhoosh": true,
+   "sentences": [
+    {"say": "Their university email closes.", "at": 0.3, "end": 3.2},
+    {"say": "The next student starts from zero.", "at": 3.2, "end": 6.8}]},
+  {"id": "turn", "kind": "twist", "duration": 6.0,
+   "sentences": [{"say": "What if the lab remembered?", "at": 0.6, "end": 4.1}],
+   "cues": [{"at": "3.7s", "sfx": "chime"}]},
+  {"id": "library", "kind": "result", "duration": 11.0,
+   "sentences": [
+    {"say": "Everything the lab knows, in one place.", "at": 0.6, "end": 5.6},
+    {"say": "Documents, lab logs and emails, together.", "at": 5.6, "end": 10.8}]},
+  {"id": "ask", "kind": "result", "duration": 18.0, "noWhoosh": true, "stillOk": [[13.6, 17.2]],
+   "sentences": [
+    {"say": "Ask a question in plain language.", "at": 0.5, "end": 5.4},
+    {"say": "Get the answer, with its source.", "at": 5.6, "end": 10.4},
+    {"say": "File, page, and the passage it came from.", "at": 10.8, "end": 17.8}],
+   "cues": [{"at": "12.2s", "sfx": "chime"}]},
+  {"id": "builds", "kind": "result", "duration": 10.0, "noWhoosh": true,
+   "sentences": [
+    {"say": "Knowledge keeps building as you work.", "at": 0.5, "end": 5.0},
+    {"say": "Every entry becomes something the lab can ask about.", "at": 5.0, "end": 9.9}]},
+  {"id": "trust", "kind": "why", "duration": 7.0,
+   "sentences": [{"say": "Each lab's data is walled off from every other lab.", "at": 0.6, "end": 6.8}]},
+  {"id": "close", "kind": "summary", "duration": 8.5, "stillOk": [[5.0, 8.5]],
+   "sentences": [
+    {"say": "Labot. Your lab's memory.", "at": 0.5, "end": 8.5},
+    {"say": "See it with your own lab's documents.", "at": 2.4, "end": 8.5},
+    {"say": "Contact to be announced.", "show": "CONTACT_TBD", "at": 3.4, "end": 8.5}],
+   "cues": [{"at": "0.5s", "sfx": "chime"}]}
+ ]
+}

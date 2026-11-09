@@ -1,0 +1,10 @@
+{
+ "background": "#0f1117",
+ "fonts": ["manrope", "inter", "jetbrains-mono"],
+ "stylesheet": "style.css",
+ "css": {"--bg": "#0f1117", "--card": "#161b24", "--card2": "#1c222c", "--line": "rgba(255,255,255,0.08)",
+         "--accent": "#2EA9B0", "--text": "#E8EDF2", "--muted": "#7A94A8"},
+ "palette": {"teal": "#2EA9B0"},
+ "post": "clean",
+ "qa": {"brightness": [15, 50]}
+}
