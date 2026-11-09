@@ -133,7 +133,8 @@ export async function setup(ctx) {
   S.top = card(persp, 'chat-top.jpg');
   S.reveal = div('revealmask', '', S.top.cam);
   S.topHi = hiBox(S.top, 0.276, 0.382, 0.726, 0.438);
-  S.mhzHi = hiBox(S.top, 0.584, 0.688, 0.664, 0.722);
+  S.mhzHi = hiBox(S.top, 0.6015, 0.6935, 0.6505, 0.7165);
+  Object.assign(S.mhzHi.style, { border: 'none', borderRadius: '6px', background: 'rgba(46,169,176,0.38)', mixBlendMode: 'screen' });
   S.flash = div('flash', '', S.top.el);
   S.qstrip = div('qstrip', '', S.top.el);
   S.qpin = div('qpin', '<b>Q</b><span>What did Noa leave unfinished before she left?</span>', S.top.el);
@@ -245,9 +246,9 @@ export function render(t, ctx) {
     drawHi(S.libHi, t, F0 + 1.4, L0, 0.3);
   } else op(S.lib.el, 0);
   S.fly.forEach((c, i) => {
-    const a = F0 + 0.3 + i * 0.12, p = eMove(P(t, a, 0.65));
+    const a = F0 + 0.1 + i * 0.08, p = eMove(P(t, a, 0.55));
     const x0 = 120 + i * 70, y0 = 1180, x1 = 1110 + (i % 2) * 120, y1 = 600 + (i % 3) * 40;
-    op(c, t >= a - 0.01 && p < 1 ? Math.min(1, 1.6 * (1 - p) + 0.2) : 0);
+    op(c, t >= a - 0.01 && p < 1 ? Math.min(1, 1.4 * (1 - p)) * (1 - clamp((p - 0.55) / 0.3)) : 0);
     c.style.transform = `translate(${lerp(x0, x1, p).toFixed(1)}px,${(lerp(y0, y1, p) - Math.sin(Math.PI * p) * 60).toFixed(1)}px) scale(${lerp(1, 0.35, p).toFixed(3)}) rotate(${(lerp(-6, 4, p)).toFixed(1)}deg)`;
   });
 
