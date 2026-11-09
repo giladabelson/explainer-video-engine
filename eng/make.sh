@@ -23,15 +23,20 @@ DUR=$(python3 -c "import json;print(json.load(open('$VD/timing.json'))['duration
 
 # post-pass: glow computed in gbrp (screen blend of blurred highlights), vignette, light grain
 POST_DEFAULT="format=gbrp,split=2[a][b];[b]curves=all='0/0 0.45/0 1/1',gblur=sigma=22[g];[a][g]blend=all_mode=screen:all_opacity=0.55,vignette=angle=PI/4.6,noise=c0s=5:c1s=5:c2s=5:allf=t,format=yuv420p"
-# a video's theme.json may pick "post": "clean" (UI screenshots, sharp text: no glow, light vignette, faint grain)
+# a video's theme.json may pick "post": "clean" (UI screenshots, sharp text: no glow, light vignette, no grain:
+# temporal grain makes small text shimmer) and "encode": {"crf": 18, "maxrate": "6M", "preset": "slow"}
 POST="$POST_DEFAULT"
 if [ -f "$VD/theme.json" ] && [ "$(python3 -c "import json;print(json.load(open('$VD/theme.json')).get('post','default'))")" = "clean" ]; then
-  POST="vignette=angle=PI/9,noise=c0s=2:allf=t,format=yuv420p"
+  POST="vignette=angle=PI/9,format=yuv420p"
+fi
+ENC="-preset veryfast -crf 23 -maxrate 3.2M -bufsize 6M"
+if [ -f "$VD/theme.json" ]; then
+  ENC=$(python3 -c "import json;e=json.load(open('$VD/theme.json')).get('encode');print(f\"-preset {e.get('preset','medium')} -crf {e.get('crf',23)} -maxrate {e.get('maxrate','3.2M')} -bufsize {e.get('bufsize','8M')}\" + (f\" -tune {e['tune']}\" if e.get('tune') else '') + (f\" -x264-params {e['x264']}\" if e.get('x264') else '') if e else '$ENC')")
 fi
 echo "== post + mux"
 ffmpeg -v error -stats -y -framerate 30 -i "$B/frames/f_%05d.jpg" -i "$B/mix.wav" \
   -filter_complex "[0:v]$POST[v]" -map "[v]" -map 1:a \
-  -c:v libx264 -preset veryfast -crf 23 -maxrate 3.2M -bufsize 6M -pix_fmt yuv420p -r 30 \
+  -c:v libx264 $ENC -pix_fmt yuv420p -r 30 \
   -c:a aac -b:a 160k -t "$DUR" -movflags +faststart "$O/$NAME.mp4"
 
 [ -z "$POSTER" ] && POSTER=$(python3 -c "import json;t=json.load(open('$VD/timing.json'));b=[x for x in t['beats'] if x['kind'] in('result','picture')] or t['beats'];print(round(b[0]['start']+b[0]['dur']*0.6,2))")

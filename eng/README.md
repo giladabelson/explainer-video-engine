@@ -134,3 +134,12 @@ Fonts are loaded from `eng/node_modules/@fontsource/*` (no network) and the rend
 
 Tests: `bash tests/compat.sh baseline <dir>` (on the old engine) then `bash tests/compat.sh check <dir>`
 (existing videos byte-identical: timing, mix, stills, frames); `bash tests/silent.sh` (silent mode end to end).
+
+### Text shimmer (lesson from the Labot video)
+Frames are rendered by several Chromium workers that take turns (frame n -> worker n % WORKERS). Anything that keeps
+a compositor layer alive after its animation (`will-change`, a lingering `filter: blur(0px)`, an idle 3D drift)
+can end up rasterized slightly differently in each worker, so static text flickers from frame to frame in the mp4.
+Rules: no `will-change` in video CSS, set `transform`/`filter` to `none` once an element has settled, no sub-pixel
+idle motion behind or on text (slow drifts, moving background blobs), and no temporal grain on UI shots.
+Check: consecutive frames inside a hold must be identical (`build/frames`, |diff| > 20 on 0 pixels).
+`theme.json` `"encode": {"crf", "maxrate", "bufsize", "preset", "tune", "x264"}` overrides the x264 settings per video.

@@ -5,7 +5,7 @@
  "music": "upbeat",
  "musicBpm": 120,
  "musicRoot": 130.81,
- "musicDrop": 4.5,
+ "musicDrop": 5.5,
  "musicBreaks": [],
  "wordBudget": [
   25,
@@ -15,7 +15,7 @@
   {
    "id": "hook",
    "kind": "hook",
-   "duration": 4.5,
+   "duration": 5.5,
    "noWhoosh": true,
    "sentences": [
     {
@@ -24,30 +24,30 @@
      "end": 1.8
     },
     {
-     "say": "Their know-how doesn't have to.",
-     "show": "Know-how *doesn't have to.*",
-     "at": 1.8,
-     "end": 4.4
+     "say": "What they knew stays in your lab.",
+     "show": "What they knew *stays in your lab.*",
+     "at": 1.7,
+     "end": 5.5
     }
    ]
   },
   {
    "id": "ask",
    "kind": "result",
-   "duration": 10.5,
+   "duration": 11.0,
    "noWhoosh": true,
    "sentences": [
     {
      "say": "Ask your lab a question.",
      "show": "Ask your lab *a question.*",
      "at": 0.2,
-     "end": 6.15
+     "end": 6.65
     },
     {
      "say": "Every answer shows where it came from.",
      "show": "Every answer shows *where it came from.*",
-     "at": 6.0,
-     "end": 10.5
+     "at": 6.5,
+     "end": 11.0
     }
    ],
    "cues": [
@@ -80,13 +80,23 @@
      "sfx": "pop"
     },
     {
-     "at": "6.0s",
+     "at": "6.5s",
      "sfx": "swoosh"
     },
     {
-     "at": "7.3s",
+     "at": "7.8s",
      "sfx": "pop"
     }
+   ],
+   "stillOk": [
+    [
+     3.4,
+     6.6
+    ],
+    [
+     7.4,
+     11.0
+    ]
    ]
   },
   {
@@ -119,6 +129,12 @@
      "at": "1.3s",
      "sfx": "pop"
     }
+   ],
+   "stillOk": [
+    [
+     1.5,
+     4.0
+    ]
    ]
   },
   {
@@ -147,41 +163,23 @@
      "at": "2.0s",
      "sfx": "pop"
     }
-   ]
-  },
-  {
-   "id": "trust",
-   "kind": "why",
-   "duration": 3.0,
-   "noWhoosh": true,
-   "sentences": [
-    {
-     "say": "Each lab's data stays separate.",
-     "show": "Each lab's data *stays separate.*",
-     "at": 0.0,
-     "end": 3.0
-    }
    ],
-   "cues": [
-    {
-     "at": "-0.2s",
-     "sfx": "swoosh"
-    },
-    {
-     "at": "0.6s",
-     "sfx": "pop"
-    }
+   "stillOk": [
+    [
+     1.8,
+     4.0
+    ]
    ]
   },
   {
    "id": "cta",
    "kind": "summary",
-   "duration": 5.5,
+   "duration": 6.5,
    "noWhoosh": true,
    "stillOk": [
     [
-     2.4,
-     5.5
+     2.6,
+     6.5
     ]
    ],
    "sentences": [
@@ -189,22 +187,32 @@
      "say": "Labot. Your lab's memory.",
      "show": "Your lab's memory.",
      "at": 0.6,
-     "end": 5.5
+     "end": 6.5
     },
     {
      "say": "Try it with your lab's documents.",
      "show": "Try it with your lab's documents",
      "at": 1.1,
-     "end": 5.5
+     "end": 6.5
+    },
+    {
+     "say": "Each lab's data stays separate.",
+     "show": "Each lab's data stays separate.",
+     "at": 1.5,
+     "end": 6.5
     },
     {
      "say": "Contact details are on screen.",
      "show": "CONTACT US: labot.lab.intelligate@gmail.com · 054-7415660 · 050-5893142",
-     "at": 1.3,
-     "end": 5.5
+     "at": 1.8,
+     "end": 6.5
     }
    ],
    "cues": [
+    {
+     "at": "-0.2s",
+     "sfx": "swoosh"
+    },
     {
      "at": "0.0s",
      "sfx": "hit"

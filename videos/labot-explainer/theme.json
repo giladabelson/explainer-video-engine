@@ -23,5 +23,13 @@
    120,
    235
   ]
+ },
+ "encode": {
+  "crf": 16,
+  "maxrate": "9M",
+  "bufsize": "16M",
+  "preset": "slow",
+  "tune": "animation",
+  "x264": "psy-rd=0.6:aq-mode=3:keyint=300"
  }
 }

@@ -52,12 +52,13 @@ function drawLine(k, t, extra = '') {
   const out = eOut(P(t, k.b - 0.4, 0.4));
   const vis = t >= k.a - 0.01 && t <= k.b;
   op(k.d, vis ? 1 - out : 0); if (!vis) return;
-  k.d.style.transform = `translateY(calc(-50% + ${(-24 * out).toFixed(1)}px)) ${extra}`;
+  k.d.style.transform = `translateY(calc(-50% + ${Math.round(-24 * out)}px)) ${extra}`;
   k.words.forEach((w, i) => {
     const p = eIn(P(t, k.a + i * 0.09, 0.8));
     w.style.opacity = clamp(p * 1.4).toFixed(3);
-    w.style.transform = `translateY(${((1 - p) * 40).toFixed(1)}px)`;
-    w.style.filter = `blur(${((1 - p) * 12).toFixed(1)}px)`;
+    const rest = p > 0.995;
+    w.style.transform = rest ? 'none' : `translateY(${((1 - p) * 40).toFixed(1)}px)`;
+    w.style.filter = rest ? 'none' : `blur(${((1 - p) * 12).toFixed(1)}px)`;
   });
 }
 
@@ -161,7 +162,7 @@ export async function setup(ctx) {
 
   S.logo = document.createElement('img'); S.logo.className = 'logo'; S.logo.src = A + 'labot-logo-dark.png'; root.appendChild(S.logo);
   const cs = tj.sentences.filter(s => s.beat === 'cta');
-  S.tag = div('tag', cs[0].show, root); S.btn = div('btn', cs[1].show, root); S.contact = div('contact', cs[2].show.replace(' · ', '<br>'), root); S.cs = cs;
+  S.tag = div('tag', cs[0].show, root); S.btn = div('btn', cs[1].show, root); S.sep = div('sepline', cs[2].show, root); S.contact = div('contact', cs[3].show.replace(' · ', '<br>'), root); S.cs = cs;
 
   S.ripple = div('ripple', '', root);
   S.cursor = div('cursor', '<svg viewBox="0 0 24 24" width="40" height="40"><path d="M4 2l15 10-6.5 1.5L16 21l-3 1.3-3.4-7.6L4 19z" fill="#0F1117" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>', root);
@@ -176,33 +177,34 @@ export async function setup(ctx) {
 
 export function render(t, ctx) {
   const T = S.T, st = id => T.beat(id).start;
-  const A0 = st('ask'), F0 = st('files'), L0 = st('logs'), R0 = st('trust'), C0 = st('cta'), END = T.duration;
-  const drift = Math.sin(t * 0.5) * 1.2;
+  const A0 = st('ask'), F0 = st('files'), L0 = st('logs'), C0 = st('cta'), R0 = C0, END = T.duration;
+  const drift = 0;   // no idle rotation: it resamples UI text every frame (shimmer)
 
   // background
   const bp = [[0.22, 0.30, 0.11, 0.07], [0.78, 0.72, 0.09, 0.13], [0.62, 0.18, 0.07, 0.10]];
   S.blobs.forEach((b, i) => {
     const [cx, cy, fx, fy] = bp[i];
-    b.style.transform = `translate(${(1920 * cx + Math.sin(t * fx + i) * 260).toFixed(1)}px,${(1080 * cy + Math.cos(t * fy + i * 2) * 160).toFixed(1)}px) scale(${(1 + 0.08 * Math.sin(t * 0.3 + i)).toFixed(3)})`;
+    // static: a moving background behind sharp text makes the encoder redraw letter edges every frame (shimmer)
+    b.style.transform = `translate(${Math.round(1920 * cx + Math.sin(fx + i) * 260)}px,${Math.round(1080 * cy + Math.cos(fy + i * 2) * 160)}px)`;
   });
-  S.grid.style.transform = `translate(${((t * 6) % 34).toFixed(2)}px,${((t * 3) % 34).toFixed(2)}px)`;
+  S.grid.style.transform = 'none';
   document.getElementById('stage').style.opacity = (1 - eOut(P(t, END - 0.5, 0.5))).toFixed(3);
 
   // ---- hook chips: drift, then rush into the prompt (match cut) ----
   const rush = eMove(P(t, A0 - 0.55, 0.6));
   S.chips.forEach((c, i) => {
     const appear = eIn(P(t, -0.6 + i * 0.1, 0.9));
-    const x = lerp(c.x + Math.sin(t * c.sp + c.ph) * 16, 860, rush), y = lerp(c.y + Math.cos(t * c.sp * 0.8 + c.ph) * 12, 700, rush);
+    const x = lerp(c.x, 860, rush), y = lerp(c.y, 700, rush) + Math.round((1 - appear) * 24);
     op(c.c, t < A0 + 0.1 ? appear * (1 - clamp(rush * 1.3)) * 0.92 : 0);
     c.c.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(c.rot * (1 - rush)).toFixed(2)}deg) scale(${(0.9 + 0.1 * appear - 0.4 * rush).toFixed(3)})`;
   });
 
   // ---- ask: centred card under a top caption ----
   const settle = eIn(P(t, A0 - 0.3, 1.0));
-  const askPose = { x: 0, y: lerp(200, 70, settle), rx: lerp(14, 4, settle) + drift * 0.3, ry: lerp(-12, -3, settle) + drift * 0.6, s: 0.9 * lerp(0.9, 1, settle) };
+  const askPose = { x: 0, y: lerp(200, 90, settle), rx: lerp(14, 0, settle), ry: lerp(-12, 0, settle), s: lerp(0.9, 1, settle) };
   if (t < A0 + 2.5) {
     pose(S.typed, { ...askPose, o: clamp(P(t, A0 - 0.3, 0.2)) });
-    setCam(S.typed, 2.1 + 0.1 * P(t, A0 - 0.3, 2.8), 0.33, 0.89);
+    setCam(S.typed, 2.1, 0.33, 0.89);
     const x0 = 0.247, x1 = 0.445, y0 = 0.874, y1 = 0.908, p = P(t, A0 + 0.2, 1.1);
     const xm = lerp(x0, x1 + 0.006, p);
     Object.assign(S.mask.style, { left: (xm * 100) + '%', top: (y0 * 100) + '%', width: ((x1 + 0.012 - xm) * 100) + '%', height: ((y1 - y0) * 100) + '%' });
@@ -211,29 +213,29 @@ export function render(t, ctx) {
     op(S.caret, (p > 0 && p < 1) || Math.floor(t * 2.4) % 2 === 0 ? 1 : 0);
   } else op(S.typed.el, 0);
   // answer: hit on 3.0, five task lines stream in fast, then hold to read
-  if (t >= A0 + 2.5 && t < A0 + 6.1) {
+  if (t >= A0 + 2.5 && t < A0 + 6.6) {
     const pop = eLand(P(t, A0 + 2.5, 0.45));
     pose(S.top, { ...askPose, s: askPose.s * lerp(0.95, 1, pop) });
     op(S.flash, 0.5 * (1 - P(t, A0 + 2.5, 0.22)));
-    setCam(S.top, 2.1 + 0.06 * P(t, A0 + 2.5, 3.6), 0.5, 0.56);
+    setCam(S.top, 2.2, 0.5, 0.56);
     const step = Math.max(0, Math.floor((t - A0 - 2.6) / 0.11));
     const rtop = step < 7 ? 0.375 + 0.0262 * step : 0.86;
     Object.assign(S.reveal.style, { left: '25.8%', width: '49%', top: (rtop * 100) + '%', height: ((0.86 - rtop) * 100 + 0.1) + '%' });
     op(S.reveal, rtop < 0.86 ? 1 : 0);
     const qp = eLand(P(t, A0 + 2.65, 0.45)); op(S.qpin, clamp(P(t, A0 + 2.65, 0.15))); op(S.qstrip, 1);
     S.qpin.style.transform = `translateY(${((1 - qp) * -16).toFixed(1)}px) scale(${lerp(0.9, 1, qp).toFixed(3)})`;
-    drawHi(S.topHi, t, A0 + 3.3, A0 + 6.1, 0.35); drawHi(S.mhzHi, t, A0 + 4.3, A0 + 6.1, 0);
+    drawHi(S.topHi, t, A0 + 3.3, A0 + 6.6, 0.35); drawHi(S.mhzHi, t, A0 + 4.3, A0 + 6.6, 0);
   } else op(S.top.el, 0);
   // source: a clean band (passage + file tab), the cursor clicks the tab
-  if (t >= A0 + 6.05 && t < F0 + 0.5) {
-    const z = eIn(P(t, A0 + 6.05, 0.45));
-    const k = 2.4 + 0.05 * P(t, A0 + 6.5, 4.0);
+  if (t >= A0 + 6.55 && t < F0 + 0.5) {
+    const z = eIn(P(t, A0 + 6.55, 0.45));
+    const k = 2.4;
     const b = band(S.src, k, 0.66, 0.774, 0.582, 0.738, 0.5712, 0.762, 10);
     clipTo(S.src, b);
-    const SB = 1.4, base = { x: b.dx * SB, y: (b.dy + 30) * SB, rx: 2 + drift * 0.3, ry: -2 + drift * 0.5, s: SB * lerp(1.1, 1, z), o: clamp(P(t, A0 + 6.05, 0.08)) };
+    const SB = 1.4, base = { x: b.dx * SB, y: (b.dy + 30) * SB, rx: 0, ry: 0, s: SB * lerp(1.1, 1, z), o: clamp(P(t, A0 + 6.55, 0.08)) };
     pose(S.src, t >= F0 - 0.05 ? whip(t, F0 - 0.05, -1, false, base) : base);
     S.tab = [960 + SB * (b.dx + b.xAt(0.33) - 670), 540 + SB * (b.dy + 30 + b.yAt(0.722) - 419)];
-    drawHi(S.passHi, t, A0 + 6.4, F0 + 0.5); drawHi(S.tabHi, t, A0 + 7.3, F0 + 0.5);
+    drawHi(S.passHi, t, A0 + 6.9, F0 + 0.5); drawHi(S.tabHi, t, A0 + 7.8, F0 + 0.5);
   } else op(S.src.el, 0);
 
   // ---- files: card on the right, chips fly in ----
@@ -242,7 +244,7 @@ export function render(t, ctx) {
     let p = whip(t, F0 - 0.1, 1, true, base);
     if (t >= L0 - 0.05) p = whip(t, L0 - 0.05, -1, false, base);
     pose(S.lib, p);
-    setCam(S.lib, 1 + 0.25 * eMove(P(t, F0 + 0.3, 3.5)), 0.87, 0.75);
+    setCam(S.lib, 1 + 0.25 * eMove(P(t, F0 + 0.3, 1.2)), 0.87, 0.75);
     drawHi(S.libHi, t, F0 + 1.4, L0, 0.3);
   } else op(S.lib.el, 0);
   S.fly.forEach((c, i) => {
@@ -255,18 +257,18 @@ export function render(t, ctx) {
   // ---- logs: full journal, then zoom into the matching line ----
   if (t >= L0 - 0.1 && t < R0 + 0.4) {
     const z = eMove(P(t, L0 + 0.9, 0.8));
-    const k = lerp(1, 1.55, z) + 0.02 * P(t, L0 + 1.7, 2.3);
+    const k = lerp(1, 1.55, z);
     const b = band(S.logs, k, 0.495, 0.9, 0.784, 0.957, 0.183, 0.808, 8);
     clipTo(S.logs, b, z);
-    const SL = lerp(0.9, 1.2, z), base = { x: b.dx * z * SL, y: lerp(70, (b.dy + 20) * SL, z), rx: 3 + drift * 0.3, ry: -3 + drift * 0.5, s: SL };
+    const SL = lerp(0.9, 1.2, z), base = { x: b.dx * z * SL, y: lerp(70, (b.dy + 20) * SL, z), rx: 0, ry: 0, s: SL };
     let p = whip(t, L0 - 0.1, 1, true, base);
-    if (t >= R0 - 0.05) p = { ...base, o: 1 - clamp(P(t, R0 - 0.05, 0.2)), blur: 0 };
+    if (t >= C0 - 0.05) p = { ...base, o: 1 - clamp(P(t, C0 - 0.05, 0.2)), blur: 0 };
     pose(S.logs, p);
     drawHi(S.logsHi, t, L0 + 2.0, R0 + 0.2, 0);
   } else op(S.logs.el, 0);
 
   // ---- trust ----
-  const trIn = t >= R0 - 0.05 && t < C0 + 0.3;
+  const trIn = false;   // trust diagram removed: the line is on the end card
   S.labs.forEach((d, k) => {
     const p = eLand(P(t, R0 + 0.05 + k * 0.1, 0.6)), out = eOut(P(t, C0 - 0.3, 0.35));
     op(d, trIn ? clamp(P(t, R0 + 0.05 + k * 0.1, 0.15)) * (1 - out) : 0);
@@ -279,10 +281,11 @@ export function render(t, ctx) {
   // ---- CTA: logo alone for 0.6 s, then tagline, button, contact ----
   const lp = eIn(P(t, C0, 0.8));
   op(S.logo, t >= C0 ? clamp(P(t, C0, 0.12)) : 0);
-  S.logo.style.transform = `scale(${(lerp(1.3, 1, lp) + 0.015 * P(t, C0 + 1, 4.5)).toFixed(4)})`;
-  S.logo.style.filter = `blur(${((1 - lp) * 16).toFixed(1)}px)`;
-  const [c0, c1, c2] = S.cs;
-  const tg = eIn(P(t, c0.start, 0.7)); op(S.tag, t >= c0.start ? tg : 0); S.tag.style.transform = `translateY(${((1 - tg) * 30).toFixed(1)}px)`; S.tag.style.filter = `blur(${((1 - tg) * 10).toFixed(1)}px)`;
+  S.logo.style.transform = lp >= 0.999 ? 'none' : `scale(${lerp(1.3, 1, lp).toFixed(4)})`;
+  S.logo.style.filter = lp > 0.995 ? 'none' : `blur(${((1 - lp) * 16).toFixed(1)}px)`;
+  const [c0, c1, c3, c2] = S.cs;
+  const sl = eIn(P(t, c3.start, 0.7)); op(S.sep, t >= c3.start ? sl : 0); S.sep.style.transform = `translateY(${Math.round((1 - sl) * 20)}px)`;
+  const tg = eIn(P(t, c0.start, 0.7)); op(S.tag, t >= c0.start ? tg : 0); S.tag.style.transform = `translateY(${((1 - tg) * 30).toFixed(1)}px)`; S.tag.style.filter = tg > 0.995 ? 'none' : `blur(${((1 - tg) * 10).toFixed(1)}px)`;
   const bt = eLand(P(t, c1.start, 0.55)); op(S.btn, t >= c1.start ? clamp(P(t, c1.start, 0.15)) : 0);
   S.btn.style.transform = `translateX(-50%) scale(${lerp(0.75, 1, bt).toFixed(4)})`;
   const ct = eIn(P(t, c2.start, 0.7)); op(S.contact, t >= c2.start ? ct : 0); S.contact.style.transform = `translateY(${((1 - ct) * 20).toFixed(1)}px)`;
