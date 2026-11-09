@@ -45,8 +45,8 @@
      "end": 6.4
     },
     {
-     "say": "Each answer shows its source.",
-     "show": "Each answer shows *its source.*",
+     "say": "Answers cite their sources.",
+     "show": "Answers cite *their sources.*",
      "at": 6.3,
      "end": 9.45
     },

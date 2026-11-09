@@ -5,7 +5,7 @@
  "music": "upbeat",
  "musicBpm": 120,
  "musicRoot": 130.81,
- "musicDrop": 9.2,
+ "musicDrop": 9.6,
  "musicBreaks": [],
  "wordBudget": [
   60,
@@ -15,7 +15,7 @@
   {
    "id": "hook",
    "kind": "hook",
-   "duration": 9.2,
+   "duration": 9.6,
    "noWhoosh": true,
    "sentences": [
     {
@@ -30,17 +30,17 @@
      "end": 5.6
     },
     {
-     "say": "Their files are still there to ask.",
-     "show": "Their files are *still there to ask.*",
-     "at": 5.0,
-     "end": 9.2
+     "say": "Their files still answer questions.",
+     "show": "Their files still *answer questions.*",
+     "at": 5.6,
+     "end": 9.6
     }
    ],
    "cues": [],
    "stillOk": [
     [
      5.4,
-     9.2
+     9.6
     ]
    ]
   },
@@ -57,8 +57,8 @@
      "end": 6.4
     },
     {
-     "say": "Each answer shows its source.",
-     "show": "Each answer shows *its source.*",
+     "say": "Answers cite their sources.",
+     "show": "Answers cite *their sources.*",
      "at": 6.3,
      "end": 9.45
     },
@@ -125,34 +125,34 @@
   {
    "id": "history",
    "kind": "result",
-   "duration": 8.0,
+   "duration": 5.8,
    "noWhoosh": true,
    "sentences": [
     {
      "say": "It also shows what changed, and when.",
      "show": "It also shows *what changed, and when.*",
      "at": 0.1,
-     "end": 7.95
+     "end": 5.75
     }
    ],
    "cues": [
     {
-     "at": "1.2s",
+     "at": "1.0s",
+     "sfx": "pop"
+    },
+    {
+     "at": "1.8s",
      "sfx": "pop"
     },
     {
      "at": "2.4s",
      "sfx": "pop"
-    },
-    {
-     "at": "3.6s",
-     "sfx": "pop"
     }
    ],
    "stillOk": [
     [
-     2.4,
-     8.0
+     2.6,
+     5.8
     ]
    ]
   },
@@ -189,14 +189,14 @@
   {
    "id": "hebrew",
    "kind": "result",
-   "duration": 8.2,
+   "duration": 7.0,
    "noWhoosh": true,
    "sentences": [
     {
      "say": "Ask in Hebrew, too.",
      "show": "Ask in *Hebrew, too.*",
      "at": 0.1,
-     "end": 8.15
+     "end": 6.95
     }
    ],
    "cues": [
@@ -216,27 +216,21 @@
    "stillOk": [
     [
      3.6,
-     8.2
+     7.0
     ]
    ]
   },
   {
    "id": "files",
    "kind": "result",
-   "duration": 6.6,
+   "duration": 3.8,
    "noWhoosh": true,
    "sentences": [
     {
-     "say": "Drop in files and emails.",
-     "show": "Drop in *files and emails.*",
+     "say": "Files and emails, in one library.",
+     "show": "Files and emails, *in one library.*",
      "at": 0.1,
-     "end": 3.3
-    },
-    {
-     "say": "All in one library.",
-     "show": "All in *one library.*",
-     "at": 3.2,
-     "end": 6.55
+     "end": 3.75
     }
    ],
    "cues": [
@@ -256,18 +250,14 @@
    "stillOk": [
     [
      0.7,
-     3.3
-    ],
-    [
-     3.9,
-     6.6
+     3.8
     ]
    ]
   },
   {
    "id": "logs",
    "kind": "result",
-   "duration": 7.6,
+   "duration": 11.2,
    "noWhoosh": true,
    "sentences": [
     {
@@ -277,19 +267,29 @@
      "end": 3.4
     },
     {
+     "say": "Open issues stay on top.",
+     "show": "Open issues *stay on top.*",
+     "at": 3.3,
+     "end": 6.9
+    },
+    {
      "say": "And which days still need a shift summary.",
      "show": "And which days still need *a shift summary.*",
-     "at": 3.3,
-     "end": 7.55
+     "at": 6.8,
+     "end": 11.15
     }
    ],
    "cues": [
     {
-     "at": "1.5s",
+     "at": "1.4s",
      "sfx": "pop"
     },
     {
      "at": "3.4s",
+     "sfx": "pop"
+    },
+    {
+     "at": "7.8s",
      "sfx": "pop"
     }
    ],
@@ -299,15 +299,19 @@
      3.4
     ],
     [
-     4.0,
-     7.6
+     3.9,
+     6.9
+    ],
+    [
+     7.4,
+     11.2
     ]
    ]
   },
   {
    "id": "equip",
    "kind": "result",
-   "duration": 8.0,
+   "duration": 11.6,
    "noWhoosh": true,
    "sentences": [
     {
@@ -317,10 +321,16 @@
      "end": 3.9
     },
     {
-     "say": "Take or borrow. Stock updates automatically.",
-     "show": "Take or borrow. *Stock updates automatically.*",
+     "say": "Take or borrow, logged under your name.",
+     "show": "Take or borrow, *logged under your name.*",
      "at": 3.8,
-     "end": 7.95
+     "end": 7.9
+    },
+    {
+     "say": "Checkouts stay on record.",
+     "show": "Checkouts *stay on record.*",
+     "at": 7.8,
+     "end": 11.55
     }
    ],
    "cues": [
@@ -329,7 +339,7 @@
      "sfx": "pop"
     },
     {
-     "at": "2.2s",
+     "at": "2.0s",
      "sfx": "pop"
     },
     {
@@ -338,6 +348,10 @@
     },
     {
      "at": "5.5s",
+     "sfx": "pop"
+    },
+    {
+     "at": "7.9s",
      "sfx": "pop"
     }
    ],
@@ -348,28 +362,11 @@
     ],
     [
      4.4,
-     8.0
-    ]
-   ]
-  },
-  {
-   "id": "trust",
-   "kind": "result",
-   "duration": 3.6,
-   "noWhoosh": true,
-   "sentences": [
-    {
-     "say": "Each lab's data stays separate.",
-     "show": "Each lab's data *stays separate.*",
-     "at": 0.1,
-     "end": 3.55
-    }
-   ],
-   "cues": [],
-   "stillOk": [
+     7.9
+    ],
     [
-     0.8,
-     3.6
+     8.3,
+     11.6
     ]
    ]
   },
