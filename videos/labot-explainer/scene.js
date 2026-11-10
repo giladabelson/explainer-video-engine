@@ -160,16 +160,16 @@ export async function setup(ctx) {
   S.heT = card(persp, 'lock399-he-typed.jpg');
   S.heMask = div('typemask', '', S.heT.cam); S.heCaret = div('caret', '', S.heT.cam);
   S.he = card(persp, 'lock399-he-top.jpg');
-  S.hiHe = mark(S.he, 0.3585, 0.2035, 0.4325, 0.2245, 0.45);
+  S.hiHe = mark(S.he, 0.3600, 0.2035, 0.4325, 0.2245, 0.45);
   S.take = card(persp, 'equipment-take.jpg');
   S.hiTab = hiBox(S.take, 0.2635, 0.0975, 0.3475, 0.1325);
   S.take2 = card(persp, 'equipment-take.jpg');
-  S.hiStock = mark(S.take2, 0.777, 0.1615, 0.9605, 0.1785, 0.45);
+  S.hiStock = mark(S.take2, 0.8785, 0.1615, 0.9605, 0.1785, 0.45);
   S.logs = card(persp, 'logs.jpg');
   S.hiLog = mark(S.logs, 0.5225, 0.4205, 0.6445, 0.4415);
   S.issues = card(persp, 'logs.jpg');
   S.hiShift = mark(S.shift, 0.3595, 0.4205, 0.5005, 0.4355, 0.4);
-  S.eqH = card(persp, 'equipment-history.jpg');
+  S.eqH = card(persp, 'equipment-history.jpg'); S.eqW = card(persp, 'equipment-history.jpg');
   S.eq = card(persp, 'equipment-noname.jpg'); S.eqB = card(persp, 'equipment-noname.jpg');
   S.hiLoc = mark(S.eq, 0.1945, 0.3645, 0.2235, 0.3785, 0.55);
   S.hiLocB = mark(S.eqB, 0.1945, 0.5605, 0.2235, 0.5745, 0.55);
@@ -222,14 +222,14 @@ export function render(t, ctx) {
   show(S.ans, { ...gA, s: gA.s * lerp(0.97, 1, eLand(P(t, A0 + 2.4, 0.45))) }, t, A0 + 2.4, A0 + 6.55);
   drawHi(S.hiT, t, A0 + 3.2, A0 + 6.6); drawHi(S.hiOut, t, A0 + 4.3, A0 + 6.6, 0.45);
   // the answer's source chips; the cursor clicks the first one
-  const gS = strip(S.tip, 0.733, 0.770, 0.4235, 0.712, 960, 600, 1400, 8);
+  const gS = strip(S.tip, 0.735, 0.7685, 0.4263, 0.7065, 960, 600, 1400, 2);
   show(S.tip, gS, t, A0 + 6.5, A0 + 9.4);
   drawHi(S.hiChip, t, A0 + 7.6, A0 + 9.4);
   // the opened document: title, the new value, the outdated SOP value (left-aligned crops of the real tab)
   const sR = 1500 / (0.314 * 1340 + 6), XL = 960 - 750;
   const wOf = (c0, c1) => sR * ((c1 - c0) * 1340 + 6);
-  const g1 = strip(S.rep1, 0.010, 0.0265, 0.002, 0.245, XL + wOf(0.002, 0.245) / 2, 400, wOf(0.002, 0.245), 3);
-  const g3 = strip(S.rep3, 0.6585, 0.6705, 0.002, 0.2445, XL + wOf(0.002, 0.2445) / 2, 530, wOf(0.002, 0.2445), 3);
+  const g1 = strip(S.rep1, 0.010, 0.0265, 0.0130, 0.245, XL + wOf(0.0130, 0.245) / 2, 400, wOf(0.0130, 0.245), 3);
+  const g3 = strip(S.rep3, 0.6585, 0.6705, 0.002, 0.2390, XL + wOf(0.002, 0.2390) / 2, 530, wOf(0.002, 0.2390), 3);
   const g2 = strip(S.rep2, 0.2215, 0.2385, 0.002, 0.316, XL + wOf(0.002, 0.316) / 2, 660, wOf(0.002, 0.316), 3);
   show(S.rep1, g1, t, A0 + 9.35, H0 + 0.3); show(S.rep3, g3, t, A0 + 9.5, H0 + 0.3); show(S.rep2, g2, t, A0 + 9.65, H0 + 0.3);
   drawHi(S.hiRep3, t, A0 + 10.2, H0 + 0.3); drawHi(S.hiRep, t, A0 + 10.9, H0 + 0.3);
@@ -273,12 +273,12 @@ export function render(t, ctx) {
     op(S.heMask, p < 1 ? 1 : 0);
     Object.assign(S.heCaret.style, { left: (xm * 100) + '%', top: (y0 * 100) + '%', height: ((y1 - y0) * 100) + '%' });
     op(S.heCaret, (p > 0 && p < 1) || Math.floor(t * 2.4) % 2 === 0 ? 1 : 0);
-    show(S.he, strip(S.he, 0.112, 0.2245, 0.3575, 0.726, 960, 600, 1640, 6), t, J0 + 2.4, F0 + 0.2);
+    show(S.he, strip(S.he, 0.112, 0.2245, 0.3600, 0.726, 960, 600, 1640, 2), t, J0 + 2.4, F0 + 0.2);
     drawHi(S.hiHe, t, J0 + 3.4, F0 + 0.2);
   } else { op(S.he.el, 0); op(S.heT.el, 0); }
 
   // ---- files: the library folders, files fly in ----
-  const gL = strip(S.lib, 0.503, 0.812, 0.172, 0.56, 960, 640, 1040, 6);
+  const gL = strip(S.lib, 0.495, 0.812, 0.172, 0.56, 960, 640, 1040, 6);
   op(S.drop.el, 0);
   show(S.lib, gL, t, F0 - 0.05, L0 + 0.2);
   S.fly.forEach((c, i) => {
@@ -309,7 +309,11 @@ export function render(t, ctx) {
     show(S.take2, strip(S.take2, 0.157, 0.183, 0.776, 0.962, 960, 730, 1320 * 0.186 / 0.314, 6), t, ES[1] + 0.5, eEnd(1));
     drawHi(S.hiTab, t, ES[1] + 0.9, eEnd(1)); drawHi(S.hiStock, t, ES[1] + 1.7, eEnd(1));
   } else { op(S.take.el, 0); op(S.take2.el, 0); }
-  if (ES.length > 2) show(S.eqH, strip(S.eqH, 0.155, 0.388, 0.186, 0.50, 960, 620, 1240, 6), t, ES[2], eEnd(2)); else op(S.eqH.el, 0);
+  if (ES.length > 2) {
+    const sU = 3.0, wU = (c0, c1) => sU * ((c1 - c0) * 1340 + 12), wa = wU(0.186, 0.50), wb = wU(0.855, 0.93), x0 = 960 - (wa + 50 + wb) / 2;
+    show(S.eqH, strip(S.eqH, 0.155, 0.388, 0.186, 0.50, x0 + wa / 2, 620, wa, 6), t, ES[2], eEnd(2));
+    show(S.eqW, strip(S.eqW, 0.205, 0.388, 0.855, 0.93, x0 + wa + 50 + wb / 2, 620 + sU * 0.025 * 838, wb, 6), t, ES[2] + 0.3, eEnd(2));
+  } else { op(S.eqH.el, 0); op(S.eqW.el, 0); }
 
   // ---- CTA ----
   const lp = eIn(P(t, C0, 0.8));

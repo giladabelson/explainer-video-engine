@@ -163,8 +163,8 @@
    "noWhoosh": true,
    "sentences": [
     {
-     "say": "Two documents disagree? Labot shows both.",
-     "show": "Two documents disagree? *Labot shows both.*",
+     "say": "It also lists documents that disagree.",
+     "show": "It also lists *documents that disagree.*",
      "at": 0.2,
      "end": 6.15
     }
@@ -257,7 +257,7 @@
   {
    "id": "logs",
    "kind": "result",
-   "duration": 11.2,
+   "duration": 7.8,
    "noWhoosh": true,
    "sentences": [
     {
@@ -267,16 +267,10 @@
      "end": 3.4
     },
     {
-     "say": "Open issues stay on top.",
-     "show": "Open issues *stay on top.*",
-     "at": 3.3,
-     "end": 6.9
-    },
-    {
      "say": "And which days still need a shift summary.",
      "show": "And which days still need *a shift summary.*",
-     "at": 6.8,
-     "end": 11.15
+     "at": 3.3,
+     "end": 7.75
     }
    ],
    "cues": [
@@ -285,11 +279,7 @@
      "sfx": "pop"
     },
     {
-     "at": "3.4s",
-     "sfx": "pop"
-    },
-    {
-     "at": "7.8s",
+     "at": "4.3s",
      "sfx": "pop"
     }
    ],
@@ -300,11 +290,7 @@
     ],
     [
      3.9,
-     6.9
-    ],
-    [
-     7.4,
-     11.2
+     7.8
     ]
    ]
   },
