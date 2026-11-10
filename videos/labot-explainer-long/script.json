@@ -1,12 +1,11 @@
 {
  "title": "Labot: ask your lab anything",
- "kicker": "Labot product video, long cut (no names)",
+ "kicker": "Labot product video, long cut v3 (title moments, analog music)",
  "voice": "none",
- "music": "upbeat",
- "musicBpm": 120,
- "musicRoot": 130.81,
+ "music": "analog",
+ "musicBpm": 102.0,
+ "musicRoot": 110.0,
  "musicDrop": 9.6,
- "musicBreaks": [],
  "wordBudget": [
   60,
   160
@@ -47,312 +46,312 @@
   {
    "id": "ask",
    "kind": "result",
-   "duration": 13.0,
+   "duration": 17.2,
    "noWhoosh": true,
    "sentences": [
     {
      "say": "Ask your lab a question.",
      "show": "Ask your lab *a question.*",
      "at": 0.2,
-     "end": 6.4
+     "end": 7.8
     },
     {
      "say": "Answers cite their sources.",
      "show": "Answers cite *their sources.*",
-     "at": 6.3,
-     "end": 9.45
+     "at": 7.7,
+     "end": 12.25
     },
     {
      "say": "One click opens the document.",
      "show": "One click *opens the document.*",
-     "at": 9.35,
-     "end": 13.0
+     "at": 12.15,
+     "end": 17.2
     }
    ],
    "cues": [
     {
-     "at": "0.25s",
+     "at": "1.65s",
      "sfx": "typing"
     },
     {
-     "at": "0.2s",
+     "at": "0.20s",
      "sfx": "riser"
     },
     {
-     "at": "1.6s",
+     "at": "3.00s",
      "sfx": "click"
     },
     {
-     "at": "2.4s",
+     "at": "3.80s",
      "sfx": "hit"
     },
     {
-     "at": "3.2s",
+     "at": "4.60s",
      "sfx": "pop"
     },
     {
-     "at": "4.3s",
+     "at": "5.70s",
      "sfx": "pop"
     },
     {
-     "at": "9.0s",
+     "at": "11.80s",
      "sfx": "click"
     },
     {
-     "at": "10.2s",
+     "at": "14.40s",
      "sfx": "pop"
     },
     {
-     "at": "10.9s",
+     "at": "15.10s",
      "sfx": "pop"
     }
    ],
    "stillOk": [
     [
-     3.0,
-     6.4
+     4.4,
+     9.2
     ],
     [
-     7.0,
-     9.4
+     9.8,
+     13.6
     ],
     [
-     10.0,
-     13.0
+     14.2,
+     17.2
     ]
    ]
   },
   {
    "id": "history",
    "kind": "result",
-   "duration": 5.8,
+   "duration": 7.2,
    "noWhoosh": true,
    "sentences": [
     {
      "say": "It also shows what changed, and when.",
      "show": "It also shows *what changed, and when.*",
      "at": 0.1,
-     "end": 5.75
+     "end": 7.15
     }
    ],
    "cues": [
     {
-     "at": "1.0s",
+     "at": "2.40s",
      "sfx": "pop"
     },
     {
-     "at": "1.8s",
+     "at": "3.20s",
      "sfx": "pop"
     },
     {
-     "at": "2.4s",
+     "at": "3.80s",
      "sfx": "pop"
     }
    ],
    "stillOk": [
     [
-     2.6,
-     5.8
+     4.0,
+     7.2
     ]
    ]
   },
   {
    "id": "conflict",
    "kind": "result",
-   "duration": 6.2,
+   "duration": 7.6,
    "noWhoosh": true,
    "sentences": [
     {
      "say": "It also lists documents that disagree.",
      "show": "It also lists *documents that disagree.*",
      "at": 0.2,
-     "end": 6.15
+     "end": 7.55
     }
    ],
    "cues": [
     {
-     "at": "1.4s",
+     "at": "2.80s",
      "sfx": "pop"
     },
     {
-     "at": "2.0s",
+     "at": "3.40s",
      "sfx": "pop"
     }
    ],
    "stillOk": [
     [
-     0.8,
-     6.2
+     2.2,
+     7.6
     ]
    ]
   },
   {
    "id": "hebrew",
    "kind": "result",
-   "duration": 7.0,
+   "duration": 8.4,
    "noWhoosh": true,
    "sentences": [
     {
      "say": "Ask in Hebrew, too.",
      "show": "Ask in *Hebrew, too.*",
      "at": 0.1,
-     "end": 6.95
+     "end": 8.35
     }
    ],
    "cues": [
     {
-     "at": "0.3s",
+     "at": "1.70s",
      "sfx": "typing"
     },
     {
-     "at": "2.4s",
+     "at": "3.80s",
      "sfx": "hit"
     },
     {
-     "at": "3.4s",
+     "at": "4.80s",
      "sfx": "pop"
     }
    ],
    "stillOk": [
     [
-     3.6,
-     7.0
+     5.0,
+     8.4
     ]
    ]
   },
   {
    "id": "files",
    "kind": "result",
-   "duration": 3.8,
+   "duration": 5.2,
    "noWhoosh": true,
    "sentences": [
     {
      "say": "Files and emails, in one library.",
      "show": "Files and emails, *in one library.*",
      "at": 0.1,
-     "end": 3.75
+     "end": 5.15
     }
    ],
    "cues": [
     {
-     "at": "0.3s",
+     "at": "1.70s",
      "sfx": "pop"
     },
     {
-     "at": "0.6s",
+     "at": "2.00s",
      "sfx": "pop"
     },
     {
-     "at": "0.9s",
+     "at": "2.30s",
      "sfx": "pop"
     }
    ],
    "stillOk": [
     [
-     0.7,
-     3.8
+     2.1,
+     5.2
     ]
    ]
   },
   {
    "id": "logs",
    "kind": "result",
-   "duration": 7.8,
+   "duration": 10.6,
    "noWhoosh": true,
    "sentences": [
     {
      "say": "Plus the lab log.",
      "show": "Plus *the lab log.*",
      "at": 0.1,
-     "end": 3.4
+     "end": 4.8
     },
     {
      "say": "And which days still need a shift summary.",
      "show": "And which days still need *a shift summary.*",
-     "at": 3.3,
-     "end": 7.75
+     "at": 4.7,
+     "end": 10.55
     }
    ],
    "cues": [
     {
-     "at": "1.4s",
+     "at": "2.80s",
      "sfx": "pop"
     },
     {
-     "at": "4.3s",
+     "at": "7.10s",
      "sfx": "pop"
     }
    ],
    "stillOk": [
     [
-     0.7,
-     3.4
+     2.1,
+     6.2
     ],
     [
-     3.9,
-     7.8
+     6.7,
+     10.6
     ]
    ]
   },
   {
    "id": "equip",
    "kind": "result",
-   "duration": 11.6,
+   "duration": 15.8,
    "noWhoosh": true,
    "sentences": [
     {
      "say": "Shared equipment, by room.",
      "show": "Shared equipment, *by room.*",
      "at": 0.1,
-     "end": 3.9
+     "end": 5.3
     },
     {
      "say": "Take or borrow, logged under your name.",
      "show": "Take or borrow, *logged under your name.*",
-     "at": 3.8,
-     "end": 7.9
+     "at": 5.2,
+     "end": 10.7
     },
     {
      "say": "Checkouts stay on record.",
      "show": "Checkouts *stay on record.*",
-     "at": 7.8,
-     "end": 11.55
+     "at": 10.6,
+     "end": 15.75
     }
    ],
    "cues": [
     {
-     "at": "1.4s",
+     "at": "2.80s",
      "sfx": "pop"
     },
     {
-     "at": "2.0s",
+     "at": "3.40s",
      "sfx": "pop"
     },
     {
-     "at": "4.7s",
+     "at": "7.50s",
      "sfx": "pop"
     },
     {
-     "at": "5.5s",
+     "at": "8.30s",
      "sfx": "pop"
     },
     {
-     "at": "7.9s",
+     "at": "12.10s",
      "sfx": "pop"
     }
    ],
    "stillOk": [
     [
-     0.8,
-     3.9
+     2.2,
+     6.7
     ],
     [
-     4.4,
-     7.9
+     7.2,
+     12.1
     ],
     [
-     8.3,
-     11.6
+     12.5,
+     15.8
     ]
    ]
   },
@@ -399,10 +398,14 @@
    ],
    "stillOk": [
     [
-     2.4,
+     0.5,
      8.0
     ]
    ]
   }
- ]
+ ],
+ "sfxSet": "soft",
+ "sceneParams": {
+  "titleHold": 1.4
+ }
 }

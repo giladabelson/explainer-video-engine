@@ -328,6 +328,8 @@ def main_silent(vdir, script):
     timing = {"voice": "none", "subtitles": False, "duration": duration, "fps": script.get("fps", 30), "words": words,
               "title": script.get("title", ""), "kicker": script.get("kicker", ""), "holds": holds,
               "beats": beats_out, "sentences": all_sents, "cues": sorted(all_cues, key=lambda c: c["t"])}
+    if "sceneParams" in script:   # free-form knobs for the scene (only written when present, so other videos are unchanged)
+        timing["sceneParams"] = script["sceneParams"]
     json.dump(timing, open(os.path.join(vdir, "timing.json"), "w"), indent=1)
     print(f"timing (silent): {duration:.2f}s, {words} on-screen words")
     for bo in beats_out:

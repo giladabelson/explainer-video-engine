@@ -110,6 +110,7 @@ function strip(c, r0, r1, c0, c1, cx, cy, W, pad = 12) {
 }
 // clean cut-in / cut-out: short slide + fade, no blur (blurred whips smeared on review)
 function show(c, g, t, a, b, dir = 1) {
+  if (S.TH) b -= 0.3;
   if (t < a - 0.01 || t > b + 0.01) { op(c.el, 0); return; }
   const pin = eIn(P(t, a, 0.45)), pout = eOut(P(t, b - 0.28, 0.28));
   pose(c, { x: g.x + dir * (1 - pin) * 60, y: g.y + (1 - pin) * 30 - pout * 24, s: g.s * lerp(0.965, 1, pin), o: clamp(P(t, a, 0.22)) * (1 - pout) });
@@ -121,7 +122,18 @@ function mark(c, x0, y0, x1, y1, a = 0.40) {
 
 export async function setup(ctx) {
   const root = div('layer', '', document.getElementById('cards'));
-  S.T = ctx.timing; const tj = ctx.tj;
+  S.T = ctx.timing; const tj = ctx.tj; S.tjR = tj;
+  // title moments (sceneParams.titleHold): each caption first appears alone, centred and large; the screen comes in after it.
+  // The scene below runs on a "content clock" from which those holds are removed, so all its offsets stay valid.
+  const TH = (tj.sceneParams && tj.sceneParams.titleHold) || 0; S.TH = TH;
+  S.holds = TH ? tj.sentences.filter(x => x.beat !== 'hook' && x.beat !== 'cta').map(x => [x.start, x.start + TH]) : [];
+  S.cOf = t => t - S.holds.reduce((a, [h0, h1]) => a + clamp(t - h0, 0, h1 - h0), 0);
+  if (S.holds.length) {
+    const v = JSON.parse(JSON.stringify(tj)), m = x => S.cOf(x);
+    v.beats.forEach(b => { b.start = m(b.start); b.end = m(b.end); b.sentences.forEach(x => { x.start = m(x.start); x.end = m(x.end); }); });
+    v.sentences.forEach(x => { x.start = m(x.start); x.end = m(x.end); });
+    v.duration = m(tj.duration); S.T = new L.Timing(v);
+  }
   S.blobs = [['#2EA9B0', 0.20, 900], ['#5B9ED6', 0.14, 820], ['#8EE3D6', 0.22, 700]].map(([c, a, s]) => {
     const b = div('blob', '', root); Object.assign(b.style, { width: s + 'px', height: s + 'px', background: c, opacity: a, left: -s / 2 + 'px', top: -s / 2 + 'px' }); return b;
   });
@@ -132,7 +144,8 @@ export async function setup(ctx) {
     const top = i % 2 === 0, col = Math.floor(i / 2);
     return { c, x: (top ? 50 : 280) + col * 350 + r() * 30, y: (top ? 120 : 850) + (col % 2) * 70 + r() * 20, rot: (r() - 0.5) * 8 };
   });
-  const persp = div('persp', '', root);
+  S.content = div('layer', '', root);
+  const persp = div('persp', '', S.content);
   // ask: typed question (real input box), then the real answer
   S.typed = card(persp, 'ule-typed.jpg');
   S.mask = div('typemask', '', S.typed.cam); S.caret = div('caret', '', S.typed.cam);
@@ -173,21 +186,29 @@ export async function setup(ctx) {
   S.eq = card(persp, 'equipment-noname.jpg'); S.eqB = card(persp, 'equipment-noname.jpg');
   S.hiLoc = mark(S.eq, 0.1945, 0.3645, 0.2235, 0.3785, 0.55);
   S.hiLocB = mark(S.eqB, 0.1945, 0.5605, 0.2235, 0.5745, 0.55);
-  S.fly = FILES.slice(0, 6).map(([k, name]) => div('chip', icon(k) + `<span>${name}</span>`, root));
+  S.fly = FILES.slice(0, 6).map(([k, name]) => div('chip', icon(k) + `<span>${name}</span>`, S.content));
 
   S.logo = document.createElement('img'); S.logo.className = 'logo'; S.logo.src = A + 'labot-logo-dark.png'; root.appendChild(S.logo);
   const cs = tj.sentences.filter(s => s.beat === 'cta');
   S.tag = div('tag', cs[0].show, root); S.btn = div('btn', cs[1].show, root); S.sep = div('sepline', cs[2].show, root); S.contact = div('contact', cs[3].show.replace(' · ', '<br>'), root); S.cs = cs;
-  S.ripple = div('ripple', '', root);
-  S.cursor = div('cursor', '<svg viewBox="0 0 24 24" width="40" height="40"><path d="M4 2l15 10-6.5 1.5L16 21l-3 1.3-3.4-7.6L4 19z" fill="#0F1117" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>', root);
-  S.lines = tj.sentences.filter(s => s.beat !== 'cta').map((s, i) => kline(root, s, s.beat === 'hook' || s.beat === 'trust' ? 'center' : 'top', i === 0 ? 0.75 : 0));
+  S.ripple = div('ripple', '', S.content);
+  S.cursor = div('cursor', '<svg viewBox="0 0 24 24" width="40" height="40"><path d="M4 2l15 10-6.5 1.5L16 21l-3 1.3-3.4-7.6L4 19z" fill="#0F1117" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>', S.content);
+  S.lines = tj.sentences.filter(s => s.beat !== 'cta').map((s, i) => {
+    const k = kline(root, s, s.beat === 'hook' || s.beat === 'trust' ? 'center' : 'top', i === 0 ? 0.75 : 0);
+    k.title = TH > 0 && s.beat !== 'hook'; return k;
+  });
   await Promise.all([...root.querySelectorAll('img')].map(i => i.decode()));
   S.mask.style.background = sample(S.typed.cam.querySelector('img'), 0.6, 0.892);
   S.tip.cam.querySelector('img').style.filter = 'brightness(1.5) contrast(1.15)';
   S.heMask.style.background = sample(S.heT.cam.querySelector('img'), 0.4, 0.892);
 }
 
-export function render(t, ctx) {
+export function render(tR, ctx) {
+  // content layer: hidden while a caption has the stage to itself
+  let lo = 1;
+  for (const [h0, h1] of S.holds) if (tR > h0 - 0.35 && tR < h1 + 0.3) lo = Math.min(lo, tR < h1 ? 1 - eOut(P(tR, h0 - 0.35, 0.2)) : eIn(P(tR, h1, 0.3)));
+  S.content.style.opacity = lo.toFixed(3); S.content.style.display = lo > 0.002 ? '' : 'none';
+  const t = S.cOf(tR);
   const T = S.T, st = id => T.beat(id).start;
   const has = id => !!T.byId[id], s1 = id => T.beat(id).sentences[1], sN = (id, i) => T.beat(id).sentences[i];
   const A0 = st('ask'), K0 = st('conflict'), F0 = st('files'), L0 = st('logs'), E0 = st('equip'), C0 = st('cta'), END = T.duration;
@@ -196,7 +217,7 @@ export function render(t, ctx) {
   const bp = [[0.22, 0.30, 0.11, 0.07], [0.78, 0.72, 0.09, 0.13], [0.62, 0.18, 0.07, 0.10]];
   S.blobs.forEach((b, i) => { const [cx, cy, fx, fy] = bp[i]; b.style.transform = `translate(${Math.round(1920 * cx + Math.sin(fx + i) * 260)}px,${Math.round(1080 * cy + Math.cos(fy + i * 2) * 160)}px)`; });
   S.grid.style.transform = 'none';
-  document.getElementById('stage').style.opacity = (1 - eOut(P(t, END - 0.5, 0.5))).toFixed(3);
+  document.getElementById('stage').style.opacity = (1 - eOut(P(tR, S.tjR.duration - 0.5, 0.5))).toFixed(3);
 
   // hook chips drift in, then rush into the input box
   const rush = eMove(P(t, A0 - 0.55, 0.6));
@@ -327,5 +348,11 @@ export function render(t, ctx) {
   S.btn.style.transform = `translateX(-50%) scale(${lerp(0.75, 1, bt).toFixed(4)})`;
   const ct = eIn(P(t, c2.start, 0.7)); op(S.contact, t >= c2.start ? ct : 0); S.contact.style.transform = `translateY(${((1 - ct) * 20).toFixed(1)}px)`;
 
-  for (const k of S.lines) drawLine(k, t);
+  for (const k of S.lines) {
+    if (!k.title) { drawLine(k, t); continue; }
+    // title moment: centred and large for the hold, then it rises to its place above the screen
+    if (k.sc === undefined) { const w = k.words.reduce((x, e) => x + e.offsetWidth, 0); k.sc = Math.max(1, Math.min(1.45, 1720 / Math.max(1, w))); }
+    const p = eMove(P(tR, k.a + S.TH - 0.55, 0.5));   // the rise finishes as the screen starts to come in
+    drawLine(k, tR, p >= 0.999 ? '' : `translateY(${(390 * (1 - p)).toFixed(1)}px) scale(${(1 + (k.sc - 1) * (1 - p)).toFixed(4)})`);
+  }
 }
