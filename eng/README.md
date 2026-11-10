@@ -118,6 +118,13 @@ Turn on with `"voice": "none"` in script.json (or `NO_VO=1 bash eng/make.sh <nam
 - No burned subtitles: the text is part of the design in scene.js (read `ctx.tj.sentences[].show`).
 - `audio.py` skips ducking (nothing to duck under) and normalizes bed + sfx to -16 LUFS. `"music": "soft"`
   (optional `musicRoot`, `musicBpm`) gives a calm chord + felt-piano bed instead of the space pad.
+- Studio music styles (stereo, mid-tempo, minor/dorian): `"music": "felt"` (D dorian, felt-piano motif over a
+  muted 8th pulse), `"analog"` (A minor, filtered 16th arpeggio + sub), `"ambient"` (E dorian, glass plucks with
+  dotted-8th echo, soft kick from the drop). Optional `musicBpm`, `musicRoot` (tonic Hz), `musicDrop`, `musicEnd`
+  (default: start of the last `summary` beat). The tempo is nudged so the drop and `musicEnd` fall on downbeats; the
+  2nd and 3rd beats after the drop become a "breath" and a "full" section; the cadence resolves on `musicEnd`.
+  `"sfxSet": "soft"` swaps pop/hit/riser for a key-tuned felt tap, a low thud and a reversed-piano swell
+  (click and typing unchanged). Existing styles and sfx are bit-identical.
 - Intentional holds: beat `"stillOk": true` (whole beat) or `[[a, b], ...]` (s from beat start) are written to
   timing.json `holds` and exempt from the frozen-frame check. All other QA checks are unchanged.
 - Voice later: drop `"voice": "none"` and the same script runs through Kokoro af_heart; each beat's `duration`
