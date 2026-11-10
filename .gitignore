@@ -13,3 +13,7 @@ node_modules/
 __pycache__/
 *.pyc
 .DS_Store
+videos/*/capture/raw/
+videos/*/out-stop1/
+videos/panel/r*/
+videos/labot-music-*/

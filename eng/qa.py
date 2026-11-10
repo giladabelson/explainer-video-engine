@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """QA: contact sheet every 4 s, freezedetect, mean brightness, LUFS, size, duration.
 usage: python3 eng/qa.py videos/<name>     -> videos/<name>/out/qa.json + contact.jpg ; exit 1 on fail
-Deliberate holds: script.json "holds": [[start_s, end_s], ...] are exempt from the freeze rule.
+Deliberate holds: script.json "holds": [[start_s, end_s], ...] are exempt from the freeze rule,
+and so are the per-beat "stillOk" holds that tts.py resolves into timing.json "holds".
+A video's theme.json may set "qa": {"brightness": [lo, hi]} (default 35-50, e.g. for a dark UI theme).
 """
 import json, os, re, subprocess, sys
 
@@ -13,6 +15,10 @@ def main():
     out = os.path.join(vdir, "out"); mp4 = os.path.join(out, f"{name}.mp4")
     script = json.load(open(os.path.join(vdir, "script.json")))
     holds = script.get("holds", [])
+    timing = json.load(open(os.path.join(vdir, "timing.json")))
+    holds = holds + timing.get("holds", [])
+    tpath = os.path.join(vdir, "theme.json")
+    blo, bhi = (json.load(open(tpath)).get("qa", {}).get("brightness", [35, 50])) if os.path.exists(tpath) else (35, 50)
     dur = float(run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", mp4]).stdout)
     size_mb = os.path.getsize(mp4) / 1e6
     n = int(dur // 4) + 1; cols = 4; rows = (n + cols - 1) // cols
@@ -27,7 +33,6 @@ def main():
             freezes.append([round(s, 2), round(e, 2)])
     st = run(["ffmpeg", "-v", "error", "-i", mp4, "-vf", "fps=2,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-", "-f", "null", "-"]).stdout
     ys = [float(v) for v in re.findall(r"YAVG=([\d.]+)", st)]
-    timing = json.load(open(os.path.join(vdir, "timing.json")))
     paper = [(b["start"], b["end"]) for b in timing["beats"] if b["kind"] == "history"]
     inpaper = lambda t: any(a - 0.3 <= t <= b + 0.3 for a, b in paper)
     dark = [y for i, y in enumerate(ys) if not inpaper(i / 2)] or ys
@@ -44,7 +49,7 @@ def main():
            "freezes": freezes, "contact_sheet": os.path.join(out, "contact.jpg")}
     fails = []
     if size_mb >= 15: fails.append("size >= 15 MB")
-    if not (35 <= ymean <= 50): fails.append(f"mean brightness {ymean:.1f} outside 35-50")
+    if not (blo <= ymean <= bhi): fails.append(f"mean brightness {ymean:.1f} outside {blo}-{bhi}")
     if abs(lufs + 16) > 1.0: fails.append(f"LUFS {lufs} not -16 +-1")
     if freezes: fails.append(f"freezes > 3 s: {freezes}")
     if tail_db < -45: fails.append(f"silent tail ({tail_db} dB)")

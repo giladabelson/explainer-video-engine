@@ -106,3 +106,47 @@ Contact sheet every 4 s, freezedetect (n=0.0008, > 3 s outside `holds`), mean br
 `npm install three@0.170 katex@0.16 playwright-core` in eng/; `pip install kokoro-onnx soundfile --break-system-packages`;
 `eng/models/kokoro-v1.0.onnx` + `voices-v1.0.bin` from GitHub release `model-files-v1.0` of thewh1teagle/kokoro-onnx.
 Chrome: `/usr/bin/google-chrome` (override with `CHROME=`). GLSL: `patch` is reserved, do not use it as a name.
+
+## Silent mode (no voiceover) and per-video theme
+
+Turn on with `"voice": "none"` in script.json (or `NO_VO=1 bash eng/make.sh <name>`, or `tts.py --no-vo`).
+- Every beat needs `"duration"` (s). Sentences keep `"say"` (the line a later voiceover will speak) and may add
+  `"show"` (on-screen text, defaults to `say`), `"at"` / `"end"` (seconds from beat start; default: spread evenly).
+- `tts.py` synthesizes nothing; it lints and writes timing.json with `"voice": "none"`, `"subtitles": false`,
+  `sentences[].show`. Lint: each on-screen line must stay >= 0.4 s per word + 1 s; no em/en dashes, no emojis;
+  optional `"wordBudget": [lo, hi]` warns outside the range.
+- No burned subtitles: the text is part of the design in scene.js (read `ctx.tj.sentences[].show`).
+- `audio.py` skips ducking (nothing to duck under) and normalizes bed + sfx to -16 LUFS. `"music": "soft"`
+  (optional `musicRoot`, `musicBpm`) gives a calm chord + felt-piano bed instead of the space pad.
+- Studio music styles (stereo, mid-tempo, minor/dorian): `"music": "felt"` (D dorian, felt-piano motif over a
+  muted 8th pulse), `"analog"` (A minor, filtered 16th arpeggio + sub), `"ambient"` (E dorian, glass plucks with
+  dotted-8th echo, soft kick from the drop). Optional `musicBpm`, `musicRoot` (tonic Hz), `musicDrop`, `musicEnd`
+  (default: start of the last `summary` beat). The tempo is nudged so the drop and `musicEnd` fall on downbeats; the
+  2nd and 3rd beats after the drop become a "breath" and a "full" section; the cadence resolves on `musicEnd`.
+  `"sfxSet": "soft"` swaps pop/hit/riser for a key-tuned felt tap, a low thud and a reversed-piano swell
+  (click and typing unchanged). Existing styles and sfx are bit-identical.
+- Intentional holds: beat `"stillOk": true` (whole beat) or `[[a, b], ...]` (s from beat start) are written to
+  timing.json `holds` and exempt from the frozen-frame check. All other QA checks are unchanged.
+- Voice later: drop `"voice": "none"` and the same script runs through Kokoro af_heart; each beat's `duration`
+  becomes its `minDur`, so scene.js timings that use `ctx.timing.beat(id)` keep working.
+
+`videos/<name>/theme.json` (optional; videos without it render exactly as before):
+```json
+{ "background": "#0f1117", "fonts": ["manrope", "inter", "jetbrains-mono"], "stylesheet": "style.css",
+  "css": { "--accent": "#2EA9B0" }, "palette": { "teal": "#2EA9B0" }, "post": "clean", "qa": { "brightness": [15, 50] } }
+```
+Fonts are loaded from `eng/node_modules/@fontsource/*` (no network) and the render fails if any weight did not load.
+`post: "clean"` replaces glow + strong vignette with a light vignette and faint grain (sharp UI text).
+`qa.brightness` sets the allowed mean-brightness range for this video (default 35-50).
+
+Tests: `bash tests/compat.sh baseline <dir>` (on the old engine) then `bash tests/compat.sh check <dir>`
+(existing videos byte-identical: timing, mix, stills, frames); `bash tests/silent.sh` (silent mode end to end).
+
+### Text shimmer (lesson from the Labot video)
+Frames are rendered by several Chromium workers that take turns (frame n -> worker n % WORKERS). Anything that keeps
+a compositor layer alive after its animation (`will-change`, a lingering `filter: blur(0px)`, an idle 3D drift)
+can end up rasterized slightly differently in each worker, so static text flickers from frame to frame in the mp4.
+Rules: no `will-change` in video CSS, set `transform`/`filter` to `none` once an element has settled, no sub-pixel
+idle motion behind or on text (slow drifts, moving background blobs), and no temporal grain on UI shots.
+Check: consecutive frames inside a hold must be identical (`build/frames`, |diff| > 20 on 0 pixels).
+`theme.json` `"encode": {"crf", "maxrate", "bufsize", "preset", "tune", "x264"}` overrides the x264 settings per video.

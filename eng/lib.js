@@ -372,10 +372,49 @@ export function paperCard({ from, to, kicker, title, subtitle = '', lines = [], 
 }
 export function paperActive(t) { return items.some(it => it.paper && fade(t, it.from, it.to, 0.45) > 0.5); }
 
+// ---------- per-video theme (videos/<name>/theme.json) ----------
+/** fonts the engine ships locally (npm @fontsource/*), so headless rendering never falls back */
+const FONT_FILES = {
+  manrope: { family: 'Manrope', pkg: 'manrope', weights: [400, 500, 600, 700, 800] },
+  inter: { family: 'Inter', pkg: 'inter', weights: [400, 500, 600, 700] },
+  'jetbrains-mono': { family: 'JetBrains Mono', pkg: 'jetbrains-mono', weights: [400, 500] },
+};
+/** theme: {background, css:{--var: value}, palette:{name: hex}, fonts:[keys], stylesheet} */
+export async function applyTheme(theme, name, doc) {
+  const css = [];
+  for (const k of theme.fonts || []) {
+    const f = FONT_FILES[k]; if (!f) throw new Error('unknown font ' + k);
+    for (const w of f.weights) css.push(`@font-face{font-family:'${f.family}';font-style:normal;font-weight:${w};font-display:block;` +
+      `src:url(/eng/node_modules/@fontsource/${f.pkg}/files/${f.pkg}-latin-${w}-normal.woff2) format('woff2');}`);
+  }
+  const vars = Object.entries(theme.css || {}).map(([k, v]) => `${k}:${v};`).join('');
+  if (vars) css.push(`:root{${vars}}`);
+  if (theme.background) css.push(`html,body{background:${theme.background}} #bg{background:${theme.background}}`);
+  const st = doc.createElement('style'); st.textContent = css.join('\n'); doc.head.appendChild(st);
+  if (theme.stylesheet) {
+    const l = doc.createElement('link'); l.rel = 'stylesheet'; l.href = `/videos/${name}/${theme.stylesheet}`;
+    await new Promise((res, rej) => { l.onload = res; l.onerror = () => rej(new Error('stylesheet ' + l.href)); doc.head.appendChild(l); });
+  }
+  Object.assign(C, theme.palette || {});
+}
+/** force-load every theme font weight and fail the render if one did not load */
+export async function checkFonts(theme) {
+  const miss = [];
+  for (const k of theme.fonts || []) {
+    const f = FONT_FILES[k];
+    for (const w of f.weights) {
+      await document.fonts.load(`${w} 40px '${f.family}'`);
+      if (!document.fonts.check(`${w} 40px '${f.family}'`)) miss.push(`${f.family} ${w}`);
+    }
+  }
+  if (miss.length) throw new Error('fonts not loaded: ' + miss.join(', '));
+}
+
 // ---------- subtitles ----------
 let subTiming = null;
 export function initSubtitles(tj) { subTiming = tj; }
 export function updateSubtitles(t) {
+  if (subTiming.subtitles === false) { layer.sub.style.opacity = 0; return; }  // silent mode: text is part of the scene
   const s = subTiming.sentences.find(s => t >= s.start - 0.08 && t < s.end + 0.45);
   if (!s) { layer.sub.style.opacity = 0; return; }
   if (layer.sub.dataset.k !== s.beat + s.i) { layer.sub.innerHTML = `<span>${rich(s.sub)}</span>`; layer.sub.dataset.k = s.beat + s.i; }

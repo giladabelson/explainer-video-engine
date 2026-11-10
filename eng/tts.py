@@ -2,7 +2,12 @@
 """Narration: lint script.json, synthesize per sentence with kokoro-onnx, assemble with
 pause rules, write narration.wav (24 kHz mono) + timing.json.
 
-usage: python3 eng/tts.py videos/<name> [--force] [--lint-only]
+usage: python3 eng/tts.py videos/<name> [--force] [--lint-only] [--no-vo]
+
+Silent mode (no voiceover): script.json "voice": "none", or --no-vo / env NO_VO=1.
+Beat timing then comes from each beat's "duration" (s); no narration is synthesized.
+Each sentence keeps its "say" (for a later voiceover) and may carry "show" (on-screen
+text, defaults to say), "at"/"end" (s from beat start). Lint checks reading pace.
 """
 import hashlib, json, re, sys, os
 import numpy as np
@@ -69,6 +74,68 @@ def lint(script):
     return errs, warns
 
 
+# ---------- silent mode (no voiceover) ----------
+READ_PER_WORD, READ_BASE = 0.4, 1.0   # on-screen text must stay >= 0.4 s/word + 1 s
+EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F]")
+
+
+def silent(script):
+    if os.environ.get("NO_VO") == "1" or "--no-vo" in sys.argv:
+        return True
+    return str(script.get("voice", "")).lower() == "none"
+
+
+def shown(s):
+    return s.get("show", s["say"])
+
+
+def silent_layout(script):
+    """Beat/sentence times from explicit durations. Sentences without "at" are spread evenly."""
+    cur, beats_out = 0.0, []
+    for b in script["beats"]:
+        if "duration" not in b:
+            raise SystemExit(f"lint ERROR: silent mode needs \"duration\" on beat {b['id']}")
+        d = float(b["duration"]); n = len(b["sentences"]); sents = []
+        for j, s in enumerate(b["sentences"]):
+            a = float(s["at"]) if "at" in s else d * j / max(n, 1) + (0.6 if j == 0 else 0)
+            e = float(s["end"]) if "end" in s else (float(b["sentences"][j + 1]["at"]) if j + 1 < n and "at" in b["sentences"][j + 1] else d * (j + 1) / n)
+            sents.append({"i": j, "say": s["say"], "sub": s.get("sub", s["say"]), "show": shown(s),
+                          "start": round(cur + a, 3), "end": round(cur + min(e, d), 3)})
+        beats_out.append({"id": b["id"], "kind": b["kind"], "sentences": sents, "start": round(cur, 3),
+                          "end": round(cur + d, 3), "dur": round(d, 3), "speech_end": round(cur + d, 3)})
+        cur += d
+    return beats_out, round(cur, 3)
+
+
+def lint_silent(script):
+    """On-screen reading pace, banned characters, total word budget."""
+    errs, warns = [], []
+    try:
+        beats_out, dur = silent_layout(script)
+    except SystemExit as e:
+        return [str(e).replace("lint ERROR: ", "")], warns, 0, 0.0
+    words = 0
+    for b, bo in zip(script["beats"], beats_out):
+        for s, so in zip(b["sentences"], bo["sentences"]):
+            where = f"{b['id']}[{so['i']}]"
+            txt = re.sub(r"<[^>]+>", " ", shown(s))
+            if not txt.strip():
+                continue
+            n = len(txt.split()); words += n
+            need = READ_PER_WORD * n + READ_BASE
+            have = so["end"] - so["start"]
+            if have + 1e-6 < need:
+                errs.append(f"{where}: on screen {have:.1f}s < {need:.1f}s needed for {n} words: {txt.strip()!r}")
+            if re.search(r"[\u2014\u2013]", txt):
+                errs.append(f"{where}: em/en dash in on-screen text")
+            if EMOJI.search(txt):
+                errs.append(f"{where}: emoji in on-screen text")
+    lo, hi = script.get("wordBudget", [0, 10 ** 6])
+    if not lo <= words <= hi:
+        warns.append(f"on-screen words {words} outside budget {lo}-{hi}")
+    return errs, warns, words, dur
+
+
 def synth(k, text):
     """Synthesize one sentence; '...' becomes a fixed short pause."""
     parts = [p.strip() for p in re.split(r"\.\.\.|…", text) if p.strip()]
@@ -119,6 +186,13 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     vdir = os.path.abspath(args[0])
     script = json.load(open(os.path.join(vdir, "script.json")))
+    if silent(script):
+        return main_silent(vdir, script)
+    if script.get("beats") and any("duration" in b and "minDur" not in b for b in script["beats"]):
+        # a silent script with the voice switched on: explicit durations become minimum beat lengths
+        for b in script["beats"]:
+            if "duration" in b and "minDur" not in b:
+                b["minDur"] = float(b["duration"])
     errs, warns = lint(script)
     for w in warns:
         print("lint warn:", w)
@@ -218,6 +292,48 @@ def main():
     if wpm > MAX_WPM:
         print(f"lint ERROR: {wpm:.0f} wpm > {MAX_WPM}")
         sys.exit(1)
+
+
+def main_silent(vdir, script):
+    r = lint_silent(script)
+    errs, warns = r[0], r[1]
+    for w in warns:
+        print("lint warn:", w)
+    if errs:
+        for e in errs:
+            print("lint ERROR:", e)
+        sys.exit(1)
+    words, dur = r[2], r[3]
+    print(f"lint ok (silent: {words} on-screen words, {dur:.1f}s)")
+    if "--lint-only" in sys.argv:
+        return
+    os.makedirs(os.path.join(vdir, "build"), exist_ok=True)
+    beats_out, duration = silent_layout(script)
+    all_sents, all_cues, holds = [], [], []
+    for i, (b, bo) in enumerate(zip(script["beats"], beats_out)):
+        cues = []
+        if i > 0 and not b.get("noWhoosh"):
+            cues.append({"t": round(bo["start"] - 0.1, 3), "sfx": "whoosh", "auto": True})
+        for c in b.get("cues", []):
+            cues.append({"t": round(resolve_cue(c["at"], bo, bo["sentences"]), 3), "sfx": c["sfx"], **({"name": c["name"]} if "name" in c else {})})
+        bo["cues"] = cues
+        # intentional holds (exempt from the frozen-frame check): true = whole beat, or [[a,b]] from beat start
+        st = b.get("stillOk")
+        if st is True:
+            holds.append([bo["start"], bo["end"]])
+        elif st:
+            holds += [[round(bo["start"] + a, 3), round(bo["start"] + e, 3)] for a, e in st]
+        all_cues += [dict(c, beat=bo["id"]) for c in cues]
+        all_sents += [dict(s, beat=bo["id"]) for s in bo["sentences"]]
+    timing = {"voice": "none", "subtitles": False, "duration": duration, "fps": script.get("fps", 30), "words": words,
+              "title": script.get("title", ""), "kicker": script.get("kicker", ""), "holds": holds,
+              "beats": beats_out, "sentences": all_sents, "cues": sorted(all_cues, key=lambda c: c["t"])}
+    if "sceneParams" in script:   # free-form knobs for the scene (only written when present, so other videos are unchanged)
+        timing["sceneParams"] = script["sceneParams"]
+    json.dump(timing, open(os.path.join(vdir, "timing.json"), "w"), indent=1)
+    print(f"timing (silent): {duration:.2f}s, {words} on-screen words")
+    for bo in beats_out:
+        print(f"  beat {bo['id']:<10} {bo['kind']:<8} {bo['start']:6.2f} - {bo['end']:6.2f}  ({bo['dur']:.2f}s)")
 
 
 if __name__ == "__main__":

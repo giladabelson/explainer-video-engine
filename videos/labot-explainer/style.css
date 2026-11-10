@@ -1,0 +1,77 @@
+/* Labot product video v2: light, airy, one teal accent, real dark UI floating as 3D cards. */
+#bg { background: var(--bg) !important; }
+#gl { display: none; }
+#cards { font-family: 'Inter', sans-serif; color: var(--ink); }
+.layer { position: absolute; inset: 0; overflow: hidden; }
+
+/* living background: soft blurred blobs + faint dot grid */
+.blob { position: absolute; border-radius: 50%; filter: blur(110px); }
+.grid { position: absolute; inset: -40px; background-image: radial-gradient(rgba(15,17,23,0.10) 1.2px, transparent 1.4px);
+  background-size: 34px 34px; }
+
+/* kinetic type */
+.kt { position: absolute; font-family: 'Manrope', sans-serif; font-weight: 800; letter-spacing: -0.025em; line-height: 1.02;
+  color: var(--ink); }
+.kt .w { display: inline-block; white-space: pre; }
+.kt .ac { color: var(--accent-ink); }
+.kt.center { left: 200px; right: 200px; top: 50%; text-align: center; font-size: 116px; }
+.kt.left { left: 110px; width: 720px; top: 50%; font-size: 92px; }
+.kt.top { left: 0; right: 0; top: 150px; text-align: center; font-size: 76px; }
+
+/* real-file chips */
+.chip { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 14px;
+  background: #ffffff; border: 1px solid var(--line); box-shadow: 0 18px 40px -18px rgba(15,17,23,0.35);
+  font-family: 'JetBrains Mono', monospace; font-size: 22px; color: var(--ink); white-space: nowrap; }
+.chip svg { width: 24px; height: 24px; stroke: var(--accent-ink); fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* floating 3D screen */
+.persp { position: absolute; inset: 0; perspective: 2100px; perspective-origin: 50% 45%; }
+.card { position: absolute; left: 50%; top: 50%; width: 1340px; height: 838px; margin: -419px 0 0 -670px; border-radius: 20px;
+  overflow: hidden; background: #0f1117; border: 1px solid rgba(15,17,23,0.12);
+  box-shadow: 0 50px 110px -30px rgba(15,17,23,0.45), 0 18px 40px -20px rgba(15,17,23,0.30);
+  }
+.card .cam { position: absolute; left: 0; top: 0; width: 1340px; height: 838px; transform-origin: 0 0; }
+.card img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.card.graphcard { width: 1130px; height: 830px; margin: -415px 0 0 -565px; }
+.card.graphcard .cam { width: 1130px; height: 830px; }
+.hi { position: absolute; border: 3px solid var(--accent); border-radius: 12px; box-shadow: 0 0 0 9999px rgba(8,10,14,var(--dim, 0)); }
+.typemask, .revealmask { position: absolute; }
+.caret { position: absolute; width: 3px; background: var(--accent); }
+.flash { position: absolute; inset: 0; background: #fff; pointer-events: none; }
+
+/* cursor + click ripple */
+.cursor { position: absolute; left: 0; top: 0; width: 40px; height: 40px; }
+.ripple { position: absolute; width: 80px; height: 80px; margin: -40px 0 0 -40px; border-radius: 50%; border: 3px solid var(--accent); }
+
+/* trust */
+.lab { position: absolute; top: 420px; width: 520px; height: 380px; background: #fff; border: 1px solid var(--line); border-radius: 20px;
+  box-shadow: 0 30px 70px -30px rgba(15,17,23,0.35); }
+.lab .nm { position: absolute; left: 28px; top: 22px; font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 28px; color: var(--ink); }
+.lab .nm.mut { color: var(--muted); }
+.wall { position: absolute; left: 958px; top: 400px; width: 5px; height: 420px; border-radius: 3px; background: rgba(15,17,23,0.14); transform-origin: 50% 50%; }
+.shield { position: absolute; left: 960px; top: 610px; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+  background: #fff; border: 1px solid var(--line); box-shadow: 0 20px 50px -20px rgba(15,17,23,0.4); display: grid; place-items: center; }
+.shield svg { width: 58px; height: 58px; stroke: var(--accent-ink); fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* CTA */
+.logo { position: absolute; left: 50%; top: 250px; width: 620px; margin-left: -310px; }
+.tag { position: absolute; left: 0; right: 0; top: 470px; text-align: center; font-family: 'Manrope', sans-serif; font-weight: 700;
+  font-size: 56px; letter-spacing: -0.02em; color: var(--ink); }
+.btn { position: absolute; left: 50%; top: 600px; transform: translateX(-50%); padding: 26px 48px; border-radius: 16px;
+  background: linear-gradient(150deg, #36B9BF, #23959B); color: #fff; font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 40px;
+  white-space: nowrap; box-shadow: 0 24px 50px -20px rgba(23,134,141,0.65); }
+.contact { position: absolute; left: 0; right: 0; top: 820px; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 31px;
+  line-height: 1.55; color: #2B3640; letter-spacing: 0.02em; }
+
+/* question pinned on the answer card */
+.qpin { position: absolute; left: 50%; top: 22px; transform-origin: 50% 0; margin-left: -390px; width: 780px; display: flex; align-items: center; gap: 14px;
+  padding: 14px 22px; border-radius: 14px; background: #ffffff; color: #0F1117; font-family: 'Inter', sans-serif; font-weight: 600; font-size: 26px;
+  box-shadow: 0 18px 40px -18px rgba(0,0,0,0.6); z-index: 3; }
+.qpin b { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: #2EA9B0; color: #fff; font-family: 'Manrope', sans-serif; }
+
+.qstrip { position: absolute; left: 0; right: 0; top: 0; height: 104px; z-index: 2; }
+
+.sepline { position: absolute; left: 0; right: 0; top: 735px; text-align: center; font-family: 'Inter', sans-serif; font-weight: 600;
+  font-size: 38px; color: #23303A; }
+/* crisp text: pixel-snapped type layers */
+.kt { -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
