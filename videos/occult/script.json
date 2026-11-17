@@ -1,0 +1,166 @@
+{
+ "title": "Catching a rock by the star it hides",
+ "kicker": "Astronomy · Unit 4 · Chapter 1",
+ "padRoot": 55,
+ "beats": [
+  {
+   "id": "hook",
+   "kind": "hook",
+   "sentences": [
+    {
+     "say": "Far beyond Neptune, icy rocks drift in the dark."
+    },
+    {
+     "say": "Some are only the size of a town."
+    },
+    {
+     "say": "Too small to see... too dark to photograph."
+    },
+    {
+     "say": "But a rock like that can make a star blink out.",
+     "reveal": true
+    }
+   ],
+   "cues": [
+    {
+     "at": "3-0.2",
+     "sfx": "pulse"
+    }
+   ],
+   "hold": 0.2
+  },
+  {
+   "id": "belt",
+   "kind": "picture",
+   "sentences": [
+    {
+     "say": "Past Neptune lies the Kuiper belt... a ring of small icy worlds."
+    },
+    {
+     "say": "Zoom in on one rock."
+    }
+   ],
+   "hold": 1.0
+  },
+  {
+   "id": "occ",
+   "kind": "picture",
+   "sentences": [
+    {
+     "say": "Let the rock cross the line between us and a faraway star."
+    },
+    {
+     "say": "Its shadow sweeps across the Earth, and the star dims."
+    },
+    {
+     "say": "Below, the light curve dips."
+    }
+   ],
+   "cues": [
+    {
+     "at": "1+1.0",
+     "sfx": "pulse"
+    }
+   ]
+  },
+  {
+   "id": "why",
+   "kind": "why",
+   "sentences": [
+    {
+     "say": "But a rock this small casts no sharp shadow."
+    },
+    {
+     "say": "Light is a wave... it bends around the edge."
+    },
+    {
+     "say": "The shadow smears to a size set by wavelength and distance.",
+     "sub": "The shadow smears to a size set by the wavelength and the distance."
+    },
+    {
+     "say": "That size is the Fresnel scale."
+    },
+    {
+     "say": "The farther the rock, the bigger the smear."
+    }
+   ],
+   "hold": 0.0
+  },
+  {
+   "id": "result",
+   "kind": "result",
+   "sentences": [
+    {
+     "say": "So the dip is not a plain box."
+    },
+    {
+     "say": "It rings... dips and bumps around the center."
+    },
+    {
+     "say": "It is gone in a blink."
+    },
+    {
+     "say": "Its length is the smear, divided by the shadow's speed."
+    },
+    {
+     "say": "That speed is mostly Earth's motion around the Sun."
+    }
+   ],
+   "cues": [
+    {
+     "at": "1",
+     "sfx": "chime"
+    }
+   ]
+  },
+  {
+   "id": "history",
+   "kind": "history",
+   "sentences": [
+    {
+     "say": "In two thousand nine, Schlichting and colleagues searched archive data."
+    },
+    {
+     "say": "They found one event... a rock five hundred meters in radius, at forty five astronomical units.",
+     "sub": "One event: a rock about 500 m in radius, at 45 AU."
+    },
+    {
+     "say": "Only one event means few small bodies... collisions grind them down."
+    }
+   ]
+  },
+  {
+   "id": "trap",
+   "kind": "trap",
+   "sentences": [
+    {
+     "say": "Exam trap!"
+    },
+    {
+     "say": "A tiny rock does not cast its own sharp shadow."
+    },
+    {
+     "say": "Below the Fresnel scale, light bends around the rock... so the scale sets the shadow.",
+     "sub": "Below the Fresnel scale, light bends around the rock: the scale sets the shadow, not the rock."
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "kind": "summary",
+   "minDur": 5.0,
+   "sentences": [
+    {
+     "say": "A rock too small to see betrays itself... by the ripple of starlight it leaves.",
+     "sub": "A rock too small to see betrays itself by the ripple of starlight it leaves."
+    }
+   ],
+   "cues": [
+    {
+     "at": "0e",
+     "sfx": "chime"
+    }
+   ]
+  }
+ ]
+}

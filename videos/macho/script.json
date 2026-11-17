@@ -1,0 +1,88 @@
+{
+ "title": "Hunting dark bodies with lensing",
+ "kicker": "Astronomy · Unit 4 · Chapter 5",
+ "padRoot": 55,
+ "beats": [
+  {
+   "id": "hook",
+   "kind": "hook",
+   "sentences": [
+    { "say": "What if the dark halo is made of MACHOs... dark bodies like brown dwarfs, planets, black holes?" },
+    { "say": "How do you find what does not shine?" },
+    { "say": "Let it bend the light of a star behind it.", "reveal": true }
+   ],
+   "cues": [ { "at": "2", "sfx": "pulse" } ]
+  },
+  {
+   "id": "setup",
+   "kind": "picture",
+   "sentences": [
+    { "say": "Look at the Large Magellanic Cloud, fifty kiloparsecs away, with ten million stars.", "sub": "The Large Magellanic Cloud: 50 kpc away, ten million stars." },
+    { "say": "Between us and it, the halo hides MACHOs." },
+    { "say": "Each has a small target circle... its Einstein radius." },
+    { "say": "A star inside it brightens by at least thirty four percent.", "sub": "A star inside it brightens by at least 34 percent." }
+   ],
+   "cues": [ { "at": "3e", "sfx": "chime" } ],
+   "hold": 0.4
+  },
+  {
+   "id": "count",
+   "kind": "why",
+   "sentences": [
+    { "say": "How many targets block one line of sight?" },
+    { "say": "Like trunks in a forest: how many, how big, how deep." }
+   ],
+   "cues": [ { "at": "1e", "sfx": "chime" } ],
+   "hold": 1.2
+  },
+  {
+   "id": "result",
+   "kind": "result",
+   "sentences": [
+    { "say": "A heavier MACHO is a bigger target... but there are fewer of them." },
+    { "say": "The mass cancels!" },
+    { "say": "The chance depends only on how fast the halo spins... about one star in a million.", "sub": "The chance depends only on how fast the halo spins: about 1 star in a million." }
+   ],
+   "cues": [ { "at": "1", "sfx": "pulse" }, { "at": "2e", "sfx": "chime" } ],
+   "hold": 0.4
+  },
+  {
+   "id": "twist",
+   "kind": "twist",
+   "sentences": [
+    { "say": "But the duration knows the mass." },
+    { "say": "An event lasts as long as the lens takes to cross its Einstein radius." },
+    { "say": "Five months for a Sun-mass MACHO... five days for a Jupiter-mass one.", "sub": "5 months for a Sun-mass MACHO, 5 days for a Jupiter-mass one." },
+    { "say": "Five years of watching: a hundred long events, or thousands of short ones.", "sub": "5 years of watching: about 100 long events, or thousands of short ones." }
+   ],
+   "hold": 0.3
+  },
+  {
+   "id": "history",
+   "kind": "history",
+   "sentences": [
+    { "say": "From the nineteen nineties, OGLE, MOA and EROS watched millions of stars.", "sub": "From the 1990s, OGLE, MOA and EROS watched millions of stars." },
+    { "say": "They found only a handful of events, lasting a month to a few months." },
+    { "say": "Far too few... these MACHOs cannot be the dark matter." }
+   ]
+  },
+  {
+   "id": "trap",
+   "kind": "trap",
+   "sentences": [
+    { "say": "Exam trap!" },
+    { "say": "A heavier MACHO does not lens more stars." },
+    { "say": "It is a bigger target, but there are fewer of them." }
+   ]
+  },
+  {
+   "id": "end",
+   "kind": "summary",
+   "minDur": 6.0,
+   "sentences": [
+    { "say": "If the halo were dark stars and planets, we would see lensing... we do not, so dark matter is something else.", "sub": "If the halo were dark stars and planets we would see lensing. We do not: dark matter is something else." }
+   ],
+   "cues": [ { "at": "0e", "sfx": "chime" } ]
+  }
+ ]
+}

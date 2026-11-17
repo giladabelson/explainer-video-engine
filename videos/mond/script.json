@@ -1,0 +1,40 @@
+{
+ "title": "What if Newton breaks at tiny accelerations?",
+ "kicker": "Astronomy · Unit 4 · Chapter 6",
+ "padRoot": 55,
+ "beats": [
+  {"id": "hook", "kind": "hook", "sentences": [
+    {"say": "Stars at the edge of a galaxy spin too fast."},
+    {"say": "One answer: invisible matter."},
+    {"say": "A bolder answer: maybe Newton's law itself is wrong... out there.", "reveal": true},
+    {"say": "Israeli physicists proposed it: Milgrom, and later Bekenstein.", "tts": "Israeli physicists proposed it: Mill-grom, and later Beck-en-stine."}
+   ], "cues": [{"at": "2", "sfx": "pulse"}, {"at": "3e", "sfx": "tick"}]},
+  {"id": "scale", "kind": "picture", "sentences": [
+    {"say": "How small is small? Earth circles the Sun with an acceleration of about six tenths of a centimeter per second, per second.", "sub": "Earth around the Sun: about 0.6 cm/s²"},
+    {"say": "The Sun circles the galaxy with an acceleration smaller by a factor of tens of millions.", "sub": "Sun around the galactic center: about $2\\times10^{-8}$ cm/s²"},
+    {"say": "And Newton's laws were only ever tested here, in the solar system."}
+   ], "cues": [{"at": "1e", "sfx": "tick"}, {"at": "2e", "sfx": "pulse"}]},
+  {"id": "rule", "kind": "why", "sentences": [
+    {"say": "MOND says: below a tiny acceleration, the second law changes."},
+    {"say": "That tiny scale is one fixed number, tuned to fit the rotation curves."},
+    {"say": "Down there, the force no longer follows the old rule."}
+   ], "hold": 0.6, "cues": [{"at": "1+1.0", "sfx": "tick"}, {"at": "2e", "sfx": "chime"}]},
+  {"id": "result", "kind": "result", "sentences": [
+    {"say": "Put ordinary gravity on one side... and the circular orbit on the other."},
+    {"say": "The radius cancels out!"},
+    {"say": "The speed stops depending on distance... so the curve stays flat, with no dark matter.", "reveal": true}
+   ], "hold": 1.0, "cues": [{"at": "2+0.2", "sfx": "chime"}]},
+  {"id": "twist", "kind": "twist", "sentences": [
+    {"say": "But... MOND struggles to explain several other phenomena, even in its relativistic versions."},
+    {"say": "Still, it is a beautiful idea, and it is taken seriously."}
+   ]},
+  {"id": "trap", "kind": "trap", "sentences": [
+    {"say": "Exam trap!"},
+    {"say": "MOND only kicks in at tiny accelerations."},
+    {"say": "Planets feel huge accelerations, so they obey plain Newton."},
+    {"say": "The new rule must switch off in the solar system."}
+   ], "hold": 0.8},
+  {"id": "end", "kind": "summary", "minDur": 6.0, "sentences": [
+    {"say": "Either galaxies hide dark matter... or gravity's rules change when the pull becomes incredibly weak."}
+   ], "cues": [{"at": "0e", "sfx": "chime"}]}
+ ]}

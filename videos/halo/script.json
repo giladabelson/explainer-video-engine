@@ -1,0 +1,149 @@
+{
+ "title": "The galaxy that spins too fast",
+ "kicker": "Astronomy \u00b7 Unit 4 \u00b7 Chapter 4",
+ "padRoot": 55,
+ "beats": [
+  {
+   "id": "hook",
+   "kind": "hook",
+   "sentences": [
+    {
+     "say": "Mercury races around the Sun... Neptune barely crawls."
+    },
+    {
+     "say": "Far from the mass, orbits are slow."
+    },
+    {
+     "say": "So stars at the edge of a galaxy should crawl too... right?",
+     "reveal": true
+    }
+   ],
+   "cues": [
+    {
+     "at": "2+0.2",
+     "sfx": "tick"
+    }
+   ]
+  },
+  {
+   "id": "measure",
+   "kind": "picture",
+   "sentences": [
+    {
+     "say": "To measure the spin, we use the Doppler shift."
+    },
+    {
+     "say": "One side comes toward us, so it is blueshifted... the other side moves away, so it is redshifted."
+    },
+    {
+     "say": "We read it in hydrogen's twenty one centimeter line, in glowing hydrogen, and in carbon monoxide gas.",
+     "sub": "We read it in hydrogen's 21 cm line, in glowing hydrogen, and in CO gas."
+    },
+    {
+     "say": "Each shift gives a speed. Each position gives a radius. Plot one against the other."
+    }
+   ],
+   "cues": [
+    {
+     "at": "3+3.4",
+     "sfx": "pulse"
+    }
+   ]
+  },
+  {
+   "id": "rubin",
+   "kind": "history",
+   "sentences": [
+    {
+     "say": "In the nineteen seventies, Vera Rubin and Kent Ford measured these curves for spiral galaxies.",
+     "sub": "1970s: Vera Rubin and Kent Ford measured these curves for spiral galaxies."
+    },
+    {
+     "say": "Far out, where almost no stars are left, the speeds stay flat."
+    }
+   ]
+  },
+  {
+   "id": "why",
+   "kind": "why",
+   "sentences": [
+    {
+     "say": "For a circular orbit, gravity supplies the pull toward the center."
+    },
+    {
+     "say": "So the speed tells us the mass inside the orbit."
+    },
+    {
+     "say": "Constant speed means the mass inside keeps growing, in proportion to the radius."
+    }
+   ],
+   "cues": [
+    {
+     "at": "1+0.3",
+     "sfx": "chime"
+    }
+   ]
+  },
+  {
+   "id": "result",
+   "kind": "result",
+   "sentences": [
+    {
+     "say": "The measured curve rises, then stays flat."
+    },
+    {
+     "say": "The visible disk alone would make it fall."
+    },
+    {
+     "say": "So the mass keeps growing with radius, while the density falls."
+    },
+    {
+     "say": "There must be a huge, round, dark halo around the bright disk."
+    },
+    {
+     "say": "The Milky Way stays flat to about thirty kiloparsecs... so most of its mass is dark.",
+     "sub": "The Milky Way stays flat to about 30 kpc... so 80 to 90 percent of its mass is dark."
+    }
+   ],
+   "cues": [
+    {
+     "at": "3e",
+     "sfx": "chime"
+    }
+   ],
+   "hold": 1.0
+  },
+  {
+   "id": "trap",
+   "kind": "trap",
+   "sentences": [
+    {
+     "say": "Exam trap!"
+    },
+    {
+     "say": "A flat rotation curve does not mean the mass stopped."
+    },
+    {
+     "say": "It stays the same only because ever more mass adds up inside each larger orbit."
+    }
+   ],
+   "hold": 0.8
+  },
+  {
+   "id": "end",
+   "kind": "summary",
+   "minDur": 6.0,
+   "sentences": [
+    {
+     "say": "The edge of the galaxy spins far too fast for the light we see... so most of its mass must be dark."
+    }
+   ],
+   "cues": [
+    {
+     "at": "0e",
+     "sfx": "chime"
+    }
+   ]
+  }
+ ]
+}
