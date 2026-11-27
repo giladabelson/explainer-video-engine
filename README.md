@@ -4,7 +4,7 @@ A scripted pipeline that turns a JSON narration script plus a small three.js sce
 
 ## Features
 
-- Declarative `script.json`: beats (hook, picture, why, result, trap, summary), sentences, cues, subtitles
+- Declarative `script.json`: beats (hook, picture, why, result, summary; trap only on request), sentences, cues, subtitles
 - Offline text-to-speech (Kokoro) with a narration linter (words per minute, banned characters)
 - Deterministic 3D scenes in three.js with KaTeX formula cards, labels, camera paths
 - Headless Chromium frame capture, ffmpeg post-processing (glow, vignette, grain) and muxing

@@ -2,7 +2,9 @@
 // render.js - deterministic frame renderer (Playwright + Chromium + CDP JPEG capture).
 //   node eng/render.js <name>                      all frames -> videos/<name>/build/frames/f_%05d.jpg
 //   node eng/render.js <name> --stills 1,6.5,12    PNG stills -> videos/<name>/build/stills/s_<t>.png
-//   options: --workers 2  --fps 30  --from s --to s  --quality 92  --scale 0.5 (stills only)
+//   node eng/render.js <name> --stills auto       stills at the times the scene lint suggests
+//   node eng/render.js <name> --lint              contract lint of scene.js (no frames), exit 1 on errors
+//   options: --aa 1 (MSAA on, slow; default 0) --neb 0 (full-res nebula, slow; default 1) --workers 2  --fps 30  --from s --to s  --quality 92  --keep (stills: keep older stills)
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright-core');
 
@@ -38,7 +40,7 @@ async function openPage(browser, port) {
   const logs = [];
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') logs.push(m.text()); });
   page.on('pageerror', e => logs.push('pageerror: ' + e.message));
-  await page.goto(`http://127.0.0.1:${port}/eng/page.html?v=${encodeURIComponent(name)}`);
+  await page.goto(`http://127.0.0.1:${port}/eng/page.html?v=${encodeURIComponent(name)}&aa=${opt("aa") || 0}&neb=${opt("neb") || 1}`);
   await page.waitForFunction(() => window.__ready || window.__err, null, { timeout: 120000 });
   const err = await page.evaluate(() => window.__err);
   if (err) throw new Error('scene error: ' + err + '\n' + logs.join('\n'));
@@ -59,10 +61,20 @@ async function frame(w, t, format, quality) {
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-vsync', '--hide-scrollbars', '--mute-audio', '--force-color-profile=srgb', '--font-render-hinting=none'] });
   const t0 = Date.now();
   try {
-    if (opt('stills') !== undefined) {
-      const times = opt('stills').split(',').map(Number);
-      const out = opt('out') || path.join(BUILD, 'stills'); fs.mkdirSync(out, { recursive: true });
+    if (args.includes('--lint')) {          // contract lint of the scene: no frames rendered, ~5 s
       const w = await openPage(browser, port);
+      const rep = await w.page.evaluate(() => window.__lint());
+      fs.mkdirSync(BUILD, { recursive: true }); fs.writeFileSync(path.join(BUILD, 'lint.json'), JSON.stringify(rep, null, 1));
+      rep.errors.forEach(m => console.log('scene lint ERROR: ' + m)); rep.warns.forEach(m => console.log('scene lint warn: ' + m));
+      console.log(`scene lint: ${rep.errors.length} errors, ${rep.warns.length} warnings`);
+      process.exitCode = rep.errors.length ? 1 : 0;
+    } else if (opt('stills') !== undefined) {
+      const out = opt('out') || path.join(BUILD, 'stills'); fs.mkdirSync(out, { recursive: true });
+      if (!args.includes('--keep')) for (const f of fs.readdirSync(out)) if (/^s_.*\.png$/.test(f)) fs.unlinkSync(path.join(out, f));  // no stale stills
+      const w = await openPage(browser, port);
+      // --stills auto = beat starts + 1.5 s, formula/trap/paper/summary landings and every 6 s (from the scene lint)
+      const times = opt('stills') === 'auto' ? (await w.page.evaluate(() => window.__lint())).times : opt('stills').split(',').map(Number);
+      if (times.some(t => !Number.isFinite(t) || t < 0 || t > timing.duration)) throw new Error(`bad --stills times (video is ${timing.duration}s): ${times}`);
       for (const t of times) {
         const buf = await frame(w, t, 'png');
         const f = path.join(out, `s_${t.toFixed(2).padStart(6, '0')}.png`); fs.writeFileSync(f, buf); console.log(f);

@@ -51,6 +51,8 @@ def main():
     res["pass"] = not fails; res["fails"] = fails
     json.dump(res, open(os.path.join(out, "qa.json"), "w"), indent=1)
     print(json.dumps(res, indent=1))
+    print(f"QA {name}: {'PASS' if not fails else 'FAIL'} | {dur:.0f}s {size_mb:.1f}MB | brightness {ymean:.0f} (35-50) | {lufs} LUFS | freezes {len(freezes)}"
+          + (" | " + "; ".join(fails) if fails else ""))
     sys.exit(0 if not fails else 1)
 
 if __name__ == "__main__":

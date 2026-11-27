@@ -44,8 +44,10 @@ export class Timing {
 // ---------- camera ----------
 /** keys: [{t, pos:[x,y,z], look:[x,y,z], fov?, ease?:'inout'|'out'|'cut'}]. Returns f(t) -> {pos, look, fov}.
  * ease 'cut' on a key = hard cut to it (shot change). */
+const camLog = [];   // every camPath() key list, read by lintReport()
 export function camPath(keys) {
   keys = keys.slice().sort((a, b) => a.t - b.t);
+  camLog.push(keys);
   return t => {
     let i = keys.findIndex(k => k.t > t);
     if (i === -1) i = keys.length;
@@ -138,6 +140,7 @@ export function nebula(seed = 5, n = 6, spread = 40, colors = ['#3B5BDB', '#6D4A
   for (let i = 0; i < n; i++) {
     const s = glow(colors[i % colors.length], 30 + r() * 40, (0.10 + r() * 0.08) * nebula.gain);
     s.position.set((r() - 0.5) * spread * 2, (r() - 0.5) * spread, -40 - r() * 40);
+    s.userData.nebula = true;
     g.add(s);
   }
   return g;
@@ -280,7 +283,7 @@ function el(cls, html, parent) { const d = document.createElement('div'); d.clas
 export function label(text, at, { from = 0, to = Infinity, color = C.white, size = 28, anchor = 'left', dx = 0, dy = 0, weight = 600, cls = '' } = {}) {
   const d = el('lbl ' + cls, rich(text), layer.labels);
   d.style.color = color; d.style.fontSize = size + 'px'; d.style.fontWeight = weight;
-  const it = { kind: 'label', d, at, from, to, anchor, dx, dy }; items.push(it); return it;
+  const it = { kind: 'label', d, at, from, to, anchor, dx, dy, size, text }; items.push(it); return it;
 }
 const tmp = new THREE.Vector3();
 export function updateLabels(t, camera) {
@@ -300,7 +303,7 @@ export function updateLabels(t, camera) {
 /** generic positioned card with fade + rise. css: object of styles (left/top/...). */
 function card(cls, html, { from, to, css = {} }) {
   const d = el(cls, html); Object.assign(d.style, css);
-  const it = { kind: 'card', d, from, to, upd: null }; items.push(it); return it;
+  const it = { kind: 'card', d, from, to, upd: null, cls }; items.push(it); return it;
 }
 function showCard(it, t, rise = 18) {
   const o = fade(t, it.from, it.to, 0.4);
@@ -337,7 +340,7 @@ export function trapCard({ from, panelsAt, to, right, wrong, why = '', sub = 'a 
     <div class="trap-why">${rich(why)}</div>`);
   const ban = d.querySelector('.trap-banner'), pan = d.querySelector('.trap-panels'), whyD = d.querySelector('.trap-why');
   const [pOk, pBad] = d.querySelectorAll('.tp');
-  const it = { kind: 'card', d, from, to };
+  const it = { kind: 'card', d, from, to, cls: 'trap', panelsAt };
   it.upd = (it, t) => {
     const o = fade(t, from, to, 0.35); d.style.display = o > 0 ? '' : 'none'; if (!o) return;
     d.style.opacity = o;
@@ -359,7 +362,7 @@ export function paperCard({ from, to, kicker, title, subtitle = '', lines = [], 
     <div class="pl">${lines.map(l => `<div class="pli">${rich(l.html)}</div>`).join('')}</div><div class="psvg">${svg}</div>`, layer.paper);
   const ls = [...d.querySelectorAll('.pli')], paths = [...d.querySelectorAll('.psvg path, .psvg line, .psvg circle, .psvg polyline')];
   paths.forEach(p => { const L = p.getTotalLength ? p.getTotalLength() : 1000; p.style.strokeDasharray = L; p.dataset.L = L; });
-  const it = { kind: 'card', d, from, to, paper: true };
+  const it = { kind: 'card', d, from, to, paper: true, cls: 'paper' };
   it.upd = (it, t) => {
     const o = fade(t, from, to, 0.45); d.style.display = o > 0 ? '' : 'none'; if (!o) return;
     d.style.opacity = o;
@@ -387,4 +390,57 @@ export function updateOverlay(t, camera) {
   for (const it of items) if (it.kind === 'card' && it.upd) it.upd(it, t);
   updateLabels(t, camera);
   updateSubtitles(t);
+}
+
+// ---------- scene lint (run by `node eng/render.js <name> --lint`, no frames rendered) ----------
+/** Checks the contract rules that can be read from the registered overlay items and camera keys.
+ * Returns {errors, warns, times} where times = suggested still times for a review. */
+export function lintReport(tj) {
+  const D = tj.duration, errors = [], warns = [], tm = new Set();
+  const e = x => Math.min(x, D), f1 = x => x.toFixed(1);
+  const strip = h => String(h).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const formulas = [];
+  for (const it of items) {
+    if (it.kind === 'label') {
+      const nm = `label "${strip(it.text)}"`, dur = e(it.to) - it.from;
+      if (!Number.isFinite(it.from)) { errors.push(`${nm}: 'from' is ${it.from} (bad timing expression)`); continue; }
+      if (it.size < 28) errors.push(`${nm}: size ${it.size} < 28 px`);
+      if (it.from >= D) errors.push(`${nm}: starts at ${f1(it.from)} s, after the end (${f1(D)} s)`);
+      else if (dur < 3 && strip(it.text).length > 2) warns.push(`${nm} at ${f1(it.from)} s: on screen ${f1(dur)} s < 3 s`);
+    } else if (it.cls) {
+      if (it.cls.startsWith('fcard')) {
+        formulas.push({ a: it.from, b: e(it.to), what: 'formula card' }); tm.add(it.from + 1.0);
+        if (e(it.to) - it.from < 3) warns.push(`formula card at ${f1(it.from)} s: on screen ${f1(e(it.to) - it.from)} s < 3 s`);
+      } else if (it.cls === 'trap') {
+        formulas.push({ a: it.panelsAt, b: e(it.to), what: 'trap panels' }); tm.add(it.from + 1.0); tm.add(it.panelsAt + 2.5);
+        if (it.panelsAt - it.from < 3) warns.push(`trap banner is only ${f1(it.panelsAt - it.from)} s before the panels (need >= 3 s)`);
+      } else if (it.cls === 'paper') tm.add(it.from + 3.0);
+      else if (it.cls === 'bigtext') { tm.add(it.from + 2.0); tm.add(D - 1.0); }
+    }
+  }
+  formulas.sort((p, q) => p.a - q.a);
+  for (let i = 1; i < formulas.length; i++) {
+    const p = formulas[i - 1], q = formulas[i];
+    if (q.a < p.b - 0.4) errors.push(`two formulas on screen at once: ${p.what} (${f1(p.a)}-${f1(p.b)} s) and ${q.what} (${f1(q.a)}-${f1(q.b)} s)`);
+  }
+  if (!items.some(i => i.cls === 'bigtext')) errors.push('no bigText: the summary beat needs the punchline on screen');
+  else {
+    const last = tj.beats[tj.beats.length - 1], bt = items.find(i => i.cls === 'bigtext');
+    if (bt.from < last.start - 0.5) warns.push(`bigText starts at ${f1(bt.from)} s, before the last beat (${f1(last.start)} s)`);
+  }
+  if (!camLog.length) errors.push('no camPath() used: the camera must always move');
+  // a shot = time between camera cuts; a full-screen paper card also ends/starts a shot
+  const paperEdges = items.filter(i => i.cls === 'paper').flatMap(i => [i.from, e(i.to)]);
+  camLog.forEach(keys => {
+    const cuts = keys.filter((k, i) => i > 0 && k.ease === 'cut' && k.t < D).map(k => k.t);
+    const edges = [0, ...cuts, ...paperEdges, D].sort((a, b) => a - b);
+    for (let i = 1; i < edges.length; i++) {
+      const len = edges[i] - edges[i - 1], msg = `shot ${f1(edges[i - 1])}-${f1(edges[i])} s is ${f1(len)} s long (max 15): add a camPath cut`;
+      if (len > 20) errors.push(msg); else if (len > 15.05) warns.push(msg);
+    }
+  });
+  tj.beats.forEach(b => tm.add(b.start + 1.5));
+  const times = [...tm].filter(t => t >= 0.1 && t <= D - 0.1).map(t => Math.round(t * 2) / 2);
+  for (let t = 3; t < D; t += 6) times.push(t);
+  return { errors, warns, times: [...new Set(times)].sort((a, b) => a - b) };
 }

@@ -5,11 +5,12 @@ Rules live in `../CONTRACT.md`. This file documents how to use the engine.
 ## Make a video
 
 ```
-cd /home/claude/video
+cd <repo root>
 mkdir -p videos/<name>            # add script.json + scene.js
 python3 eng/tts.py videos/<name> --lint-only      # lint narration
 bash eng/make.sh <name> --stills 2,9,15.5         # tts + PNG stills in videos/<name>/build/stills/
-bash eng/make.sh <name> [poster_s]                # full build (render once: test video took 24 s of render per video second on 2 shared CPUs)
+bash eng/make.sh <name> --review                  # tts + scene lint + auto stills + brightness + contact sheet build/stills/_sheet.jpg, one PASS/FAIL line
+bash eng/make.sh <name> [poster_s]                # full build (28.11.2026: rocket rendered at ~2.5 s per video second, ~9 min for a whole 100 s video)
 ```
 
 Output: `videos/<name>/out/<name>.mp4`, `<name>.jpg` (poster), `contact.jpg`, `qa.json`.
@@ -17,7 +18,8 @@ Output: `videos/<name>/out/<name>.mp4`, `<name>.jpg` (poster), `contact.jpg`, `q
 TTS is cached by a hash of script.json; `python3 eng/tts.py videos/<name> --force` to redo.
 
 Stages: `tts.py` (lint, kokoro af_heart 0.88, timing.json) -> `audio.py` (pad + sfx + ducking + loudnorm -16)
--> `render.js` (Chromium, 2 workers, CDP JPEG) -> ffmpeg post (glow in gbrp, vignette, grain) + mux (x264 veryfast)
+-> `render.js` (Chromium, 2 workers, CDP JPEG, MSAA off and nebula at low res by default: `--aa 1 --neb 0` restore the old slow path)
+-> ffmpeg post (glow in gbrp, vignette, grain; two halves in parallel) + mux (x264 veryfast) -> size guard (crf +3 until < MAXMB, default 14.5)
 -> poster -> `qa.py`.
 
 ## script.json
@@ -93,7 +95,8 @@ lib.js:
 - colors `C.orange #FB923C, C.teal #2DD4BF, C.purple #C4A8FF, C.yellow #FDE68A, C.red, C.green`; CSS classes `c-or c-te c-pu c-ye c-re c-gr`.
 
 ## Checks before the long render
-- `bash eng/make.sh <name> --stills ...` at beat starts, formula landings, trap panels, history, summary.
+- `bash eng/make.sh <name> --review` (stills at beat starts, formula landings, history, summary, every 6 s; one contact sheet). Extra: `--stills t1,t2`.
+- Profiling a slow scene: `node eng/prof.js <name> <t0> <nframes>` (env HIDE=sprite,points,lines,mesh to find the cost).
 - Dark frames: aim for mean brightness 46-52 on PNG stills. The post-pass (glow + vignette) nets about -9
   (test video: stills 44-49 became 36 in the mp4), so stills at 44 end up close to the 35 floor. No near-empty frame at a shot start.
 - Helper text 28px+, on screen 3 s+. One formula at a time. No shot longer than 15 s.

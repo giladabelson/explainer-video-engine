@@ -20,6 +20,11 @@ ELLIPSIS = 0.35     # inside a sentence at "..."
 TAIL = 1.0          # after last sentence
 MAX_WPM = 135
 KINDS = {"hook", "picture", "why", "result", "trap", "history", "twist", "mistake", "summary"}
+SFX_NAMES = {"whoosh", "tick", "chime", "sting", "pulse"}   # keep in sync with audio.py SFX
+TOP_KEYS = {"title", "kicker", "padRoot", "holds", "beats", "fps"}
+BEAT_KEYS = {"id", "kind", "sentences", "cues", "hold", "minDur", "noWhoosh"}
+SENT_KEYS = {"say", "sub", "tts", "reveal", "gap"}
+CUE_KEYS = {"at", "sfx", "name"}
 
 BAD_SPOKEN = [
     (r"\bpi\b", "spoken 'pi'"), (r"\bover\b", "spoken 'over'"), (r"\btimes\b", "spoken 'times'"),
@@ -32,6 +37,88 @@ WARN_SPOKEN = [(r"\bsquared\b", "'squared' (formula spelled aloud?)"), (r"\bequa
 
 def spoken(s):
     return s.get("tts") or s["say"]
+
+
+def _num(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def validate(script):
+    """Structural check of script.json (runs before any TTS): required fields, types, unknown keys
+    (typos), cue syntax and cue sentence indices, sfx names. Returns (errors, warnings)."""
+    errs, warns = [], []
+    if not isinstance(script, dict) or not isinstance(script.get("beats"), list) or not script["beats"]:
+        return ["script.json needs a non-empty list 'beats'"], warns
+    for k in script:
+        if k not in TOP_KEYS:
+            warns.append(f"unknown top-level key '{k}' (typo?)")
+    for k in ("title", "kicker"):
+        if not isinstance(script.get(k), str) or not script.get(k):
+            warns.append(f"missing '{k}' (scene.js titleBlock uses ctx.tj.{k})")
+    for h in script.get("holds", []):
+        if not (isinstance(h, list) and len(h) == 2 and all(_num(x) for x in h) and h[0] < h[1]):
+            errs.append(f"holds entry {h!r} must be [start_s, end_s]")
+    if "padRoot" in script and not _num(script["padRoot"]):
+        errs.append("padRoot must be a number (Hz)")
+    for bi, b in enumerate(script["beats"]):
+        if not isinstance(b, dict):
+            errs.append(f"beats[{bi}] is not an object"); continue
+        bid = b.get("id")
+        where = f"beat '{bid}'" if isinstance(bid, str) and bid else f"beats[{bi}]"
+        if not (isinstance(bid, str) and re.fullmatch(r"[A-Za-z0-9_]+", bid)):
+            errs.append(f"{where}: 'id' must be a string of letters/digits/_")
+        if b.get("kind") not in KINDS:
+            errs.append(f"{where}: 'kind' must be one of {sorted(KINDS)}, got {b.get('kind')!r}")
+        for k in b:
+            if k not in BEAT_KEYS:
+                warns.append(f"{where}: unknown key '{k}' (typo?)")
+        for k in ("hold", "minDur"):
+            if k in b and (not _num(b[k]) or b[k] < 0):
+                errs.append(f"{where}: '{k}' must be a number >= 0")
+        sents = b.get("sentences")
+        if not isinstance(sents, list) or not sents:
+            errs.append(f"{where}: 'sentences' must be a non-empty list"); sents = []
+        for j, s in enumerate(sents):
+            sw = f"{where}[{j}]"
+            if not isinstance(s, dict) or not isinstance(s.get("say"), str) or not s["say"].strip():
+                errs.append(f"{sw}: needs a non-empty string 'say'"); continue
+            for k in s:
+                if k not in SENT_KEYS:
+                    warns.append(f"{sw}: unknown key '{k}' (typo?)")
+            if "reveal" in s and not (isinstance(s["reveal"], bool) or (_num(s["reveal"]) and 0 <= s["reveal"] <= 2)):
+                errs.append(f"{sw}: 'reveal' must be true or a number of seconds (0.5-0.8)")
+            if "gap" in s and not _num(s["gap"]):
+                errs.append(f"{sw}: 'gap' must be a number of seconds")
+            for k in ("sub", "tts"):
+                if k in s and not isinstance(s[k], str):
+                    errs.append(f"{sw}: '{k}' must be a string")
+        cues = b.get("cues", [])
+        if not isinstance(cues, list):
+            errs.append(f"{where}: 'cues' must be a list"); cues = []
+        for ci, c in enumerate(cues):
+            cw = f"{where} cue[{ci}]"
+            if not isinstance(c, dict) or "at" not in c or "sfx" not in c:
+                errs.append(f"{cw}: needs 'at' and 'sfx'"); continue
+            for k in c:
+                if k not in CUE_KEYS:
+                    warns.append(f"{cw}: unknown key '{k}' (typo?)")
+            if c["sfx"] not in SFX_NAMES:
+                errs.append(f"{cw}: sfx {c['sfx']!r} not in {sorted(SFX_NAMES)}")
+            at = c["at"]
+            if isinstance(at, bool) or not isinstance(at, (int, float, str)):
+                errs.append(f"{cw}: bad 'at' {at!r}"); continue
+            if isinstance(at, str):
+                a = at.strip()
+                m = re.fullmatch(r"(\d+)e?([+-][\d.]+)?", a)
+                if re.fullmatch(r"-?[\d.]+\s*s", a):
+                    pass
+                elif not m:
+                    errs.append(f"{cw}: bad 'at' {at!r} (use 2, '2+0.4', '2e', '2e+0.2' or '3.5s')")
+                elif int(m.group(1)) >= len(sents):
+                    errs.append(f"{cw}: 'at' {at!r} points at sentence {m.group(1)} but the beat has {len(sents)}")
+            elif isinstance(at, int) and at >= len(sents):
+                errs.append(f"{cw}: 'at' {at} points at sentence {at} but the beat has {len(sents)}")
+    return errs, warns
 
 
 def lint(script):
@@ -119,7 +206,10 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     vdir = os.path.abspath(args[0])
     script = json.load(open(os.path.join(vdir, "script.json")))
-    errs, warns = lint(script)
+    errs, warns = validate(script)
+    if not errs:
+        e2, w2 = lint(script)
+        errs += e2; warns += w2
     for w in warns:
         print("lint warn:", w)
     if errs:
@@ -134,8 +224,12 @@ def main():
     tpath = os.path.join(vdir, "timing.json")
     h = hashlib.sha1(json.dumps(script, sort_keys=True).encode() + f"{VOICE}{SPEED}{LEAD}{GAP_SENT}{GAP_BEAT}{REVEAL}{ELLIPSIS}{TAIL}".encode()).hexdigest()
     if "--force" not in sys.argv and os.path.exists(wav) and os.path.exists(tpath):
-        if json.load(open(tpath)).get("hash") == h:
-            print("tts: cached (script unchanged)")
+        cached = json.load(open(tpath))
+        if cached.get("hash") == h:
+            print(f"tts: cached (script unchanged): {cached['duration']:.1f}s, {cached['wpm']:.0f} wpm")
+            if cached["wpm"] > MAX_WPM:   # the check must also hold on a cache hit
+                print(f"lint ERROR: {cached['wpm']:.0f} wpm > {MAX_WPM}")
+                sys.exit(1)
             return
 
     import soundfile as sf
@@ -214,7 +308,10 @@ def main():
     json.dump(timing, open(tpath, "w"), indent=1)
     print(f"tts: {duration:.2f}s, {words} words, {wpm:.0f} wpm overall ({timing['speech_wpm']} while speaking)")
     for bo in beats_out:
-        print(f"  beat {bo['id']:<10} {bo['kind']:<8} {bo['start']:6.2f} - {bo['end']:6.2f}  ({bo['dur']:.2f}s)")
+        bw = sum(len(s["say"].split()) for s in bo["sentences"])
+        bwpm = bw / (bo["dur"] / 60) if bo["dur"] > 0 else 0
+        flag = "  <- warn: over 140 wpm, split the beat or cut words" if bwpm > 140 else ""
+        print(f"  beat {bo['id']:<10} {bo['kind']:<8} {bo['start']:6.2f} - {bo['end']:6.2f}  ({bo['dur']:.2f}s, {bwpm:.0f} wpm){flag}")
     if wpm > MAX_WPM:
         print(f"lint ERROR: {wpm:.0f} wpm > {MAX_WPM}")
         sys.exit(1)
