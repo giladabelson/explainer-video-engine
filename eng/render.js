@@ -5,7 +5,10 @@
 //   node eng/render.js <name> --stills auto       stills at the times the scene lint suggests
 //   node eng/render.js <name> --lint              contract lint of scene.js (no frames), exit 1 on errors
 //   options: --aa 1 (MSAA on, slow; default 0) --neb 0 (full-res nebula, slow; default 1) --workers 2  --fps 30  --from s --to s  --quality 92  --keep (stills: keep older stills)
-const http = require('http'), fs = require('fs'), path = require('path');
+//   resume: a full render keeps the frames already in build/frames when build/frames.hash matches (timing.json hash +
+//     scene.js + engine files + render options), else wipes them; only missing frames are rendered (tmp file + rename).
+//   --budget <s>: stop cleanly after s seconds; exit code 3 = INCOMPLETE, rerun the same command to continue.
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { chromium } = require('playwright-core');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -63,7 +66,7 @@ async function frame(w, t, format, quality) {
   try {
     if (args.includes('--lint')) {          // contract lint of the scene: no frames rendered, ~5 s
       const w = await openPage(browser, port);
-      const rep = await w.page.evaluate(() => window.__lint());
+      const rep = await w.page.evaluate(() => window.__lint(true));
       fs.mkdirSync(BUILD, { recursive: true }); fs.writeFileSync(path.join(BUILD, 'lint.json'), JSON.stringify(rep, null, 1));
       rep.errors.forEach(m => console.log('scene lint ERROR: ' + m)); rep.warns.forEach(m => console.log('scene lint warn: ' + m));
       console.log(`scene lint: ${rep.errors.length} errors, ${rep.warns.length} warnings`);
@@ -82,25 +85,50 @@ async function frame(w, t, format, quality) {
       if (w.logs.length) console.log('console:\n' + [...new Set(w.logs)].join('\n'));
     } else {
       const from = +(opt('from') || 0), to = Math.min(+(opt('to') || timing.duration), timing.duration);
-      const n0 = Math.round(from * FPS), n1 = Math.ceil(to * FPS);
-      const dir = path.join(BUILD, 'frames'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
-      const ws = await Promise.all(Array.from({ length: WORKERS }, () => openPage(browser, port)));
-      let done = 0; const total = n1 - n0;
-      // interleaved split: worker k renders frames n0+k, n0+k+W, ... (balances heavy scenes)
-      await Promise.all(ws.map(async (w, k) => {
-        for (let n = n0 + k; n < n1; n += WORKERS) {
-          const buf = await frame(w, n / FPS, 'jpeg', Q);
-          fs.writeFileSync(path.join(dir, `f_${String(n - n0).padStart(5, '0')}.jpg`), buf);
-          if (++done % 60 === 0) {
-            const el = (Date.now() - t0) / 1000;
-            process.stdout.write(`\rrender ${done}/${total}  ${el.toFixed(0)}s  eta ${(el / done * (total - done)).toFixed(0)}s   `);
+      const n0 = Math.round(from * FPS), n1 = Math.ceil(to * FPS), total = n1 - n0;
+      const dir = path.join(BUILD, 'frames'), hf = path.join(BUILD, 'frames.hash');
+      // resume key: narration timing + everything that changes the pixels
+      const hs = crypto.createHash('sha1');
+      for (const f of [path.join(VD, 'scene.js'), ...['lib.js', 'page.html', 'stage.css'].map(x => path.join(ROOT, 'eng', x))]) hs.update(fs.readFileSync(f));
+      hs.update(JSON.stringify({ n0, n1, FPS, Q, aa: opt('aa') || 0, neb: opt('neb') || 1 }));
+      const key = `${timing.hash}:${hs.digest('hex').slice(0, 16)}`;
+      const same = fs.existsSync(hf) && fs.readFileSync(hf, 'utf8').trim() === key && fs.existsSync(dir);
+      if (!same) { fs.rmSync(dir, { recursive: true, force: true }); }
+      fs.mkdirSync(dir, { recursive: true });
+      for (const f of fs.readdirSync(dir)) if (f.endsWith('.tmp')) fs.unlinkSync(path.join(dir, f));   // half-written frames of a killed run
+      fs.writeFileSync(hf, key + '\n');
+      const fname = n => path.join(dir, `f_${String(n - n0).padStart(5, '0')}.jpg`);
+      const todo = [];
+      for (let n = n0; n < n1; n++) { let ok = false; try { ok = fs.statSync(fname(n)).size > 0; } catch (e) {} if (!ok) todo.push(n); }
+      if (same) console.log(`render: resume, ${total - todo.length}/${total} frames already done, ${todo.length} to render`);
+      const BUDGET = opt('budget') !== undefined ? +opt('budget') : Infinity;
+      let done = 0, next = 0;
+      if (todo.length) {
+        const ws = await Promise.all(Array.from({ length: Math.min(WORKERS, todo.length) }, () => openPage(browser, port)));
+        // shared queue: each worker takes the next missing frame (balances heavy scenes)
+        await Promise.all(ws.map(async w => {
+          while (next < todo.length) {
+            if ((Date.now() - t0) / 1000 > BUDGET) break;
+            const n = todo[next++], buf = await frame(w, n / FPS, 'jpeg', Q), f = fname(n);
+            const tmpf = path.join(dir, `.${path.basename(f)}.tmp`);
+            fs.writeFileSync(tmpf, buf); fs.renameSync(tmpf, f);
+            if (++done % 60 === 0) {
+              const el = (Date.now() - t0) / 1000;
+              process.stdout.write(`\rrender ${done}/${todo.length}  ${el.toFixed(0)}s  eta ${(el / done * (todo.length - done)).toFixed(0)}s   `);
+            }
           }
-        }
-      }));
-      const el = (Date.now() - t0) / 1000;
-      console.log(`\nrender: ${total} frames in ${el.toFixed(1)}s = ${(el / (total / FPS)).toFixed(2)} s per video second`);
-      fs.writeFileSync(path.join(BUILD, 'render_stats.json'), JSON.stringify({ frames: total, seconds: el, per_video_second: el / (total / FPS), workers: WORKERS }));
-      const logs = [...new Set(ws.flatMap(w => w.logs))]; if (logs.length) console.log('console:\n' + logs.join('\n'));
+        }));
+        const logs = [...new Set(ws.flatMap(w => w.logs))]; if (logs.length) console.log('\nconsole:\n' + logs.join('\n'));
+      }
+      const el = (Date.now() - t0) / 1000, left = todo.length - done;
+      if (done) console.log(`\nrender: ${done} frames in ${el.toFixed(1)}s = ${(el / (done / FPS)).toFixed(2)} s per video second`);
+      if (left > 0) {
+        console.log(`render: INCOMPLETE, ${total - left}/${total} frames after the ${BUDGET}s budget, rerun to continue`);
+        process.exitCode = 3;
+      } else {
+        if (!done) console.log(`render: all ${total} frames already rendered`);
+        fs.writeFileSync(path.join(BUILD, 'render_stats.json'), JSON.stringify({ frames: done, total, seconds: el, per_video_second: done ? el / (done / FPS) : 0, workers: WORKERS }));
+      }
     }
   } finally { await browser.close(); srv.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

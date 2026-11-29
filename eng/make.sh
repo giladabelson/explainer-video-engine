@@ -3,7 +3,9 @@
 #   bash eng/make.sh <name> [poster_s]          full build: tts -> audio -> render -> post -> mux -> poster -> qa
 #   bash eng/make.sh <name> --stills 1,8,15     tts + PNG stills only (check before the long render)
 #   bash eng/make.sh <name> --review            tts + scene lint + auto stills + brightness + contact sheet, ONE verdict line
-# env: WORKERS (default 2), SKIP_RENDER=1 (reuse build/frames)
+#   bash eng/make.sh <name> --budget 600 [poster_s]   stop the render cleanly after 600 s: exit 3 = INCOMPLETE, rerun to continue
+# env: WORKERS (default 2), SKIP_RENDER=1 (reuse build/frames), BUDGET=<s> (same as --budget)
+# The render resumes: frames already in build/frames are kept while script, scene and engine are unchanged.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 NAME="${1:?usage: bash eng/make.sh <name> [poster_s | --stills t1,t2]}"
@@ -21,10 +23,14 @@ if [ "${2:-}" = "--review" ]; then   # tts + scene lint + stills at auto times +
   node eng/render.js "$NAME" --stills auto > "$B/stills.log" 2>&1 || { tail -5 "$B/stills.log"; exit 1; }
   python3 eng/review.py "$VD"; exit $?
 fi
-POSTER="${2:-}"
+POSTER="${2:-}"; BUDGET="${BUDGET:-}"
+if [ "${2:-}" = "--budget" ]; then BUDGET="${3:?seconds}"; POSTER="${4:-}"; fi
 echo "== audio"; python3 eng/audio.py "$VD"
 if [ "${SKIP_RENDER:-0}" != "1" ]; then
-  echo "== render"; node eng/render.js "$NAME" --workers "${WORKERS:-2}"
+  echo "== render"; RC=0
+  node eng/render.js "$NAME" --workers "${WORKERS:-2}" ${BUDGET:+--budget "$BUDGET"} || RC=$?
+  if [ "$RC" -eq 3 ]; then echo "INCOMPLETE: render budget used up, frames kept. Rerun the same command to continue (no post/mux yet)."; exit 3; fi
+  [ "$RC" -eq 0 ] || exit "$RC"
 fi
 DUR=$(python3 -c "import json;print(json.load(open('$VD/timing.json'))['duration'])")
 # frame count must match the audio (a stale or partial frames dir would silently give a short/frozen video)

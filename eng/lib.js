@@ -201,6 +201,26 @@ export function arcPoints(center, r, a0, a1, n = 64, plane = 'xy') {
   }
   return out;
 }
+/** arrow a -> b: glowing shaft + V tip (the V lies in the plane perpendicular to z).
+ * Returns a Group with .set(a2, b2) (move it), .setOpacity(o), .setColor(c). */
+function arrowTip(a, b, head) {
+  const d = b.clone().sub(a), len = d.length();
+  if (len < 1e-6) return [b.clone(), b.clone().add(v3(1e-4, 0, 0))];
+  d.normalize();
+  const n = v3(-d.y, d.x, 0); if (n.lengthSq() < 1e-8) n.set(1, 0, 0);
+  n.normalize().multiplyScalar(head * 0.62);
+  const back = b.clone().sub(d.multiplyScalar(Math.min(head, len * 0.6)));
+  return [back.clone().add(n), b.clone(), back.clone().sub(n)];
+}
+export function arrow(a, b, color = C.orange, width = 6, head = 0.45) {
+  const g = new THREE.Group(), o = { color, width, halo: 3, haloOpacity: 0.25 };
+  const shaft = glowLine([a.clone(), b.clone()], o), tip = glowLine(arrowTip(a, b, head), o);
+  g.add(shaft, tip); g.shaft = shaft; g.tip = tip;
+  g.set = (a2, b2) => { shaft.setPoints([a2, b2]); tip.setPoints(arrowTip(a2, b2, head)); return g; };
+  g.setOpacity = op => { shaft.setOpacity(op); tip.setOpacity(op); g.visible = op > 0.001; return g; };
+  g.setColor = c => { shaft.setColor(c); tip.setColor(c); return g; };
+  return g;
+}
 /** flat ribbon (filled band) between two polylines, e.g. a worldline sheet or a wedge */
 export function ribbon(ptsA, ptsB, { color = C.purple, opacity = 0.35 } = {}) {
   const g = new THREE.BufferGeometry();
@@ -281,6 +301,7 @@ function el(cls, html, parent) { const d = document.createElement('div'); d.clas
 /** label locked to a 3D point (re-projected with the same camera every frame).
  * at: Vector3 | (t)=>Vector3. from/to: seconds. anchor: 'left'|'right'|'center'|'above'|'below'. */
 export function label(text, at, { from = 0, to = Infinity, color = C.white, size = 28, anchor = 'left', dx = 0, dy = 0, weight = 600, cls = '' } = {}) {
+  if (TS && size < TS.label) size = TS.label;          // textStyle() raises small labels (opt-in)
   const d = el('lbl ' + cls, rich(text), layer.labels);
   d.style.color = color; d.style.fontSize = size + 'px'; d.style.fontWeight = weight;
   const it = { kind: 'label', d, at, from, to, anchor, dx, dy, size, text }; items.push(it); return it;
@@ -316,9 +337,95 @@ export function titleBlock(kicker, title, { from = 0, to = 6 } = {}) {
 }
 /** big KaTeX formula card. tex: LaTeX string. notes: [{html}] small lines under the formula.
  * pos: 'top'|'center'|'left'|'right' */
-export function formulaCard(texStr, { from, to = Infinity, notes = [], pos = 'top', size = 64 } = {}) {
+export function formulaCard(texStr, { from, to = Infinity, notes = [], pos = 'top', size = 64, dock = null } = {}) {
   const notesHtml = notes.length ? `<div class="fnotes">${notes.map(n => `<span>${rich(n)}</span>`).join('<i>·</i>')}</div>` : '';
-  const it = card('fcard pos-' + pos, `<div class="fmath" style="font-size:${size}px">${tex(texStr)}</div>${notesHtml}`, { from, to }); it.upd = showCard; return it;
+  const it = card('fcard pos-' + pos, `<div class="fmath" style="font-size:${size}px">${tex(texStr)}</div>${notesHtml}`, { from, to }); it.upd = showCard;
+  if (dock) { it.dock = dock; it.upd = (it, t) => { showCard(it, t); dockCard(it, t); }; }
+  return it;
+}
+/** dock (opt-in, formulaCard / formulaBuild option): dock = {at, corner:'tl'|'tr', scale:0.45}.
+ * From `at` the card glides (0.6 s easeInOut) to the chosen top corner at reduced scale and stays there
+ * until the card's `to`, so the scene is visible again. Uses the CSS `translate`/`scale` properties on top
+ * of the card's own transform; the undocked geometry is measured once (deterministic, rise forced to 0). */
+const DOCK_M = 44;
+function dockCard(it, t) {
+  const dk = it.dock, d = it.d;
+  if (t < dk.at || d.style.display === 'none') { d.style.translate = ''; d.style.scale = ''; return; }
+  if (!it.dockGeo) {
+    const s = d.style, keep = [s.translate, s.scale, s.getPropertyValue('--rise')];
+    s.translate = 'none'; s.scale = 'none'; s.setProperty('--rise', '0px');
+    const r = d.getBoundingClientRect();
+    it.dockGeo = { x: r.left, y: r.top, w: r.width, ox: d.offsetLeft, oy: d.offsetTop };
+    s.translate = keep[0]; s.scale = keep[1]; s.setProperty('--rise', keep[2]);
+  }
+  const g = it.dockGeo, sc = dk.scale ?? 0.45, p = easeInOut(clamp((t - dk.at) / 0.6)), k = lerp(1, sc, p);
+  const tx = (dk.corner || 'tl') === 'tr' ? W - DOCK_M - g.w * sc : DOCK_M, ty = DOCK_M;
+  const vx = lerp(g.x, tx, p), vy = lerp(g.y, ty, p);            // wanted visual top-left
+  // with transform-origin at the layout box corner: visual top-left = O + translate + k * (rect0 - O)
+  d.style.transformOrigin = '0 0';
+  d.style.translate = `${(vx - g.ox - k * (g.x - g.ox)).toFixed(1)}px ${(vy - g.oy - k * (g.y - g.oy)).toFixed(1)}px`;
+  d.style.scale = k.toFixed(4);
+}
+/** formula that builds up term by term (one card, opt-in). steps: [{tex, at, note?}]: each tex is the formula
+ * so far (new term usually in \textcolor{...}{...}); step i crossfades into step i+1 at steps[i+1].at (0.5 s).
+ * The last step must be the full, exact formula. note: small line under that step. notes: static lines shown
+ * from the last step on. dock: as formulaCard. The card is sized to the widest step, so nothing jumps. */
+export function formulaBuild(steps, { from, to = Infinity, pos = 'top', size = 64, notes = [], dock = null } = {}) {
+  if (from === undefined) from = steps[0].at;
+  const sh = steps.map(s => `<div class="fbs"><div class="fmath" style="font-size:${size}px">${tex(s.tex)}</div>${s.note ? `<div class="fnotes">${rich(s.note)}</div>` : ''}</div>`).join('');
+  const nh = notes.length ? `<div class="fnotes fstatic">${notes.map(n => `<span>${rich(n)}</span>`).join('<i>·</i>')}</div>` : '';
+  const it = card('fcard fbuild pos-' + pos, `<div class="fbstack">${sh}</div>${nh}`, { from, to });
+  it.steps = steps; if (dock) it.dock = dock;
+  const ls = [...it.d.querySelectorAll('.fbs')], nd = it.d.querySelector('.fstatic'), last = steps[steps.length - 1].at;
+  it.upd = (it, t) => {
+    showCard(it, t); if (it.d.style.display === 'none') return;
+    ls.forEach((d, i) => {
+      const a = i ? smooth(clamp((t - steps[i].at) / 0.5)) : 1, b = i < ls.length - 1 ? 1 - smooth(clamp((t - steps[i + 1].at) / 0.5)) : 1;
+      d.style.opacity = Math.min(a, b).toFixed(3); d.style.visibility = Math.min(a, b) > 0.001 ? '' : 'hidden';
+    });
+    if (nd) nd.style.opacity = smooth(clamp((t - last) / 0.5)).toFixed(3);
+    if (it.dock) dockCard(it, t);
+  };
+  return it;
+}
+/** derivation card at the top (1500 px wide): rows [{tex, why, at, hi}] appear one by one at `at`.
+ * Equation left (KaTeX), short plain reason right; hi: true makes the equation yellow. head: small caption. */
+export function derivCard(rows, { from, to = Infinity, head = '', css = {} } = {}) {
+  if (from === undefined) from = rows[0].at;
+  const html = (head ? `<div class="dh">${rich(head)}</div>` : '') + rows.map(r =>
+    `<div class="dr${r.hi ? ' hi' : ''}"><div class="dm">${tex(r.tex)}</div><div class="dw">${rich(r.why || '')}</div></div>`).join('');
+  const it = card('deriv', html, { from, to, css }); it.rows = rows;
+  const rs = [...it.d.querySelectorAll('.dr')];
+  it.upd = (it, t) => {
+    showCard(it, t); if (it.d.style.display === 'none') return;
+    rs.forEach((d, i) => { const p = clamp((t - (rows[i].at ?? from)) / 0.5); d.style.opacity = smooth(p).toFixed(3); d.style.transform = `translateY(${((1 - easeOut(p)) * 14).toFixed(1)}px)`; });
+  };
+  return it;
+}
+/** phone-friendly text sizes for THIS video only (opt-in; call first thing in setup). Labels smaller than
+ * `label` are raised to it, subtitles and formula/derivation notes use `sub` / `note` px. Not called = old sizes. */
+let TS = null;
+export function textStyle({ label: lb = 36, sub = 46, note = 34 } = {}) {
+  TS = { label: lb, sub, note };
+  const r = document.documentElement.style;
+  r.setProperty('--sub-size', sub + 'px'); r.setProperty('--note-size', note + 'px');
+  for (const it of items) if (it.kind === 'label' && it.size < lb) { it.size = lb; it.d.style.fontSize = lb + 'px'; }
+  return TS;
+}
+/** side-by-side comparison of two THREE groups ("what if I double M"). The groups are put into a new Group
+ * at x = -gap/2 and +gap/2 (keep their own local positions), with optional labels under each.
+ * Add the returned group to the scene and call .update(t) in render (fade in/out over 0.5 s; it owns the
+ * groups' opacity). labels: [leftText, rightText]; colors: [c1, c2]. */
+export function compare({ left, right, from, to = Infinity, labels = [], colors = [C.white, C.white], gap = 6, labelY = -2.2, size = 36, center = null }) {
+  const g = new THREE.Group(), pl = new THREE.Group(), pr = new THREE.Group();
+  pl.position.x = -gap / 2; pr.position.x = gap / 2; pl.add(left); pr.add(right); g.add(pl, pr);
+  if (center) g.position.copy(center);
+  g.left = pl; g.right = pr;
+  const at = x => () => { g.updateMatrixWorld(); return v3(x, labelY, 0).applyMatrix4(g.matrixWorld); };
+  g.labels = labels.map((s, i) => s ? label(s, at(i ? gap / 2 : -gap / 2), { from: from + 0.3, to, color: colors[i] || C.white, size, anchor: 'center' }) : null);
+  g.update = t => { fadeGroup(g, fade(t, from, to, 0.5)); return g; };
+  g.update(from - 1);
+  return g;
 }
 /** big headline text (summary punchline). lines: [{html, at}] revealed one by one. */
 export function bigText(lines, { from, to = Infinity, css = { left: '120px', top: '330px' }, size = 60 } = {}) {
@@ -394,8 +501,10 @@ export function updateOverlay(t, camera) {
 
 // ---------- scene lint (run by `node eng/render.js <name> --lint`, no frames rendered) ----------
 /** Checks the contract rules that can be read from the registered overlay items and camera keys.
- * Returns {errors, warns, times} where times = suggested still times for a review. */
-export function lintReport(tj) {
+ * Returns {errors, warns, times} where times = suggested still times for a review.
+ * sample(t) (given by `render.js --lint`): poses scene + overlay at t, for the label checks every 0.5 s
+ * (label in the subtitle zone, label opacity < 0.85; warnings only). */
+export function lintReport(tj, sample = null) {
   const D = tj.duration, errors = [], warns = [], tm = new Set();
   const e = x => Math.min(x, D), f1 = x => x.toFixed(1);
   const strip = h => String(h).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -409,8 +518,15 @@ export function lintReport(tj) {
       else if (dur < 3 && strip(it.text).length > 2) warns.push(`${nm} at ${f1(it.from)} s: on screen ${f1(dur)} s < 3 s`);
     } else if (it.cls) {
       if (it.cls.startsWith('fcard')) {
-        formulas.push({ a: it.from, b: e(it.to), what: 'formula card' }); tm.add(it.from + 1.0);
+        formulas.push({ a: it.from, b: e(it.to), what: it.steps ? 'formula build' : 'formula card' }); tm.add(it.from + 1.0);
         if (e(it.to) - it.from < 3) warns.push(`formula card at ${f1(it.from)} s: on screen ${f1(e(it.to) - it.from)} s < 3 s`);
+        if (it.steps) it.steps.forEach((s, i) => { if (i) tm.add(s.at + 0.8); if (i && s.at < it.steps[i - 1].at + 1.5) warns.push(`formula build step ${i} at ${f1(s.at)} s: less than 1.5 s after the previous step`); });
+        if (it.dock) { tm.add(it.dock.at + 1.5); if (!(it.dock.at >= it.from && it.dock.at < e(it.to))) warns.push(`formula dock at ${f1(it.dock.at)} s is outside the card's window`); }
+      } else if (it.cls === 'deriv') {
+        formulas.push({ a: it.from, b: e(it.to), what: 'derivation card' });
+        it.rows.forEach(r => tm.add((r.at ?? it.from) + 0.9));
+        const lastAt = it.rows[it.rows.length - 1].at ?? it.from;
+        if (e(it.to) - lastAt < 3) warns.push(`derivation card: last row at ${f1(lastAt)} s is on screen only ${f1(e(it.to) - lastAt)} s < 3 s`);
       } else if (it.cls === 'trap') {
         formulas.push({ a: it.panelsAt, b: e(it.to), what: 'trap panels' }); tm.add(it.from + 1.0); tm.add(it.panelsAt + 2.5);
         if (it.panelsAt - it.from < 3) warns.push(`trap banner is only ${f1(it.panelsAt - it.from)} s before the panels (need >= 3 s)`);
@@ -439,6 +555,25 @@ export function lintReport(tj) {
       if (len > 20) errors.push(msg); else if (len > 15.05) warns.push(msg);
     }
   });
+  // sampled checks (only with `render.js --lint`): sample(t) poses the scene + overlay at t without drawing
+  if (sample) {
+    const SUBZ = H - 170, lbls = items.filter(i => i.kind === 'label' && Number.isFinite(i.from) && i.from < D);
+    const inZone = new Map(), faint = new Map();
+    const alpha = d => { const m = getComputedStyle(d).color.match(/rgba?\(([^)]+)\)/); const v = m ? m[1].split(/[ ,/]+/).filter(Boolean) : []; return v.length > 3 ? parseFloat(v[3]) : 1; };
+    for (let t = 0.25; t < D; t += 0.5) {
+      sample(t);
+      if (paperActive(t)) continue;
+      for (const it of lbls) {
+        if (it.d.style.display === 'none' || fade(t, it.from, it.to, 0.35) < 0.99) continue;   // fully faded-in labels only
+        const r = it.d.getBoundingClientRect();
+        if (!inZone.has(it) && r.bottom > SUBZ && r.top < H && r.right > 210 && r.left < W - 210) inZone.set(it, t);
+        const op = (it.opacity ?? 1) * alpha(it.d);
+        if (!faint.has(it) && op > 0.02 && op < 0.85) faint.set(it, [t, op]);
+      }
+    }
+    inZone.forEach((t, it) => warns.push(`label "${strip(it.text)}" at ${f1(t)} s: overlaps the subtitle zone (bottom 170 px)`));
+    faint.forEach(([t, op], it) => warns.push(`label "${strip(it.text)}" at ${f1(t)} s: opacity ${op.toFixed(2)} < 0.85 (faint)`));
+  }
   tj.beats.forEach(b => tm.add(b.start + 1.5));
   const times = [...tm].filter(t => t >= 0.1 && t <= D - 0.1).map(t => Math.round(t * 2) / 2);
   for (let t = 3; t < D; t += 6) times.push(t);

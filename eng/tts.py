@@ -3,6 +3,7 @@
 pause rules, write narration.wav (24 kHz mono) + timing.json.
 
 usage: python3 eng/tts.py videos/<name> [--force] [--lint-only]
+Cache: whole script (timing.json hash) and per sentence (build/tts_cache, key = spoken text + voice + speed).
 """
 import hashlib, json, re, sys, os
 import numpy as np
@@ -233,8 +234,27 @@ def main():
             return
 
     import soundfile as sf
-    from kokoro_onnx import Kokoro
-    k = Kokoro(os.path.join(ENG, "models", "kokoro-v1.0.onnx"), os.path.join(ENG, "models", "voices-v1.0.bin"))
+    # per-sentence cache: build/tts_cache/<sha1(text, voice, speed, ...)>.npy, so edits to cues, subtitles,
+    # gaps or other sentences do not re-synthesize the unchanged sentences (--force ignores the cache)
+    cdir = os.path.join(vdir, "build", "tts_cache")
+    os.makedirs(cdir, exist_ok=True)
+    kk = []                       # lazily loaded Kokoro (only when a sentence is not cached)
+    stats = {"hit": 0, "new": 0}
+
+    def say_audio(text):
+        key = hashlib.sha1(json.dumps([text, VOICE, SPEED, LANG, ELLIPSIS]).encode()).hexdigest()
+        f = os.path.join(cdir, key + ".npy")
+        if "--force" not in sys.argv and os.path.exists(f):
+            stats["hit"] += 1
+            return np.load(f)
+        if not kk:
+            from kokoro_onnx import Kokoro
+            kk.append(Kokoro(os.path.join(ENG, "models", "kokoro-v1.0.onnx"), os.path.join(ENG, "models", "voices-v1.0.bin")))
+        a = synth(kk[0], text).astype(np.float32)
+        np.save(f + ".tmp.npy", a)
+        os.replace(f + ".tmp.npy", f)
+        stats["new"] += 1
+        return a
 
     chunks, cur = [], 0.0
     beats_out, all_sents, all_cues = [], [], []
@@ -253,7 +273,7 @@ def main():
             chunks.append(np.zeros(int(round(gap * SR)), np.float32))
             cur += gap
             text = spoken(s)
-            a = synth(k, text)
+            a = say_audio(text)
             print(f"  {b['id']}[{j}] {len(a)/SR:5.2f}s  {text}")
             st = cur
             chunks.append(a)
@@ -306,7 +326,8 @@ def main():
               "title": script.get("title", ""), "kicker": script.get("kicker", ""),
               "beats": beats_out, "sentences": all_sents, "cues": sorted(all_cues, key=lambda c: c["t"])}
     json.dump(timing, open(tpath, "w"), indent=1)
-    print(f"tts: {duration:.2f}s, {words} words, {wpm:.0f} wpm overall ({timing['speech_wpm']} while speaking)")
+    print(f"tts: {duration:.2f}s, {words} words, {wpm:.0f} wpm overall ({timing['speech_wpm']} while speaking)"
+          f" | sentences: {stats['new']} synthesized, {stats['hit']} from cache")
     for bo in beats_out:
         bw = sum(len(s["say"].split()) for s in bo["sentences"])
         bwpm = bw / (bo["dur"] / 60) if bo["dur"] > 0 else 0

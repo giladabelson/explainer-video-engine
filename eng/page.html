@@ -39,7 +39,7 @@ try {
   const lowNeb = qs.get('neb') !== '0' && neb.length;
   const bg0 = scene.background;
   const rt = new THREE.WebGLRenderTarget(480, 270, { type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace });
-  window.__duration = tj.duration; window.__lint = () => lib.lintReport(tj); window.__gl = renderer.getContext(); window.__scene = scene; window.__renderer = renderer;
+  window.__duration = tj.duration; window.__lint = (full) => lib.lintReport(tj, full ? (t => { mod.render(t, ctx); camera.updateMatrixWorld(); lib.updateOverlay(t, camera); if (mod.after) mod.after(t, ctx); }) : null); window.__gl = renderer.getContext(); window.__scene = scene; window.__renderer = renderer;
   window.renderAt = async (t) => {
     mod.render(t, ctx);
     camera.updateMatrixWorld();
