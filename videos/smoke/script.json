@@ -1,0 +1,93 @@
+{
+ "title": "Why gravity fades with the square",
+ "kicker": "Engine reference \u00b7 smoke test",
+ "padRoot": 55,
+ "beats": [
+  {
+   "id": "hook",
+   "kind": "hook",
+   "sentences": [
+    {
+     "say": "A planet twice as far from its star feels only a quarter of the pull."
+    },
+    {
+     "say": "Why a quarter?"
+    }
+   ],
+   "hold": 0.7
+  },
+  {
+   "id": "lines",
+   "kind": "picture",
+   "sentences": [
+    {
+     "say": "Draw the pull as lines that end on the star."
+    },
+    {
+     "say": "Every sphere around it is crossed by the same lines."
+    }
+   ],
+   "cues": [
+    {
+     "at": "1+0.3",
+     "sfx": "pulse"
+    }
+   ],
+   "hold": 1.3
+  },
+  {
+   "id": "build",
+   "kind": "why",
+   "sentences": [
+    {
+     "say": "The pull is how crowded the lines are."
+    },
+    {
+     "say": "Twice as far... one square grows into four."
+    },
+    {
+     "say": "Each square gets a quarter of the lines."
+    }
+   ],
+   "cues": [
+    {
+     "at": "1+0.6",
+     "sfx": "chime"
+    }
+   ],
+   "hold": 0.7
+  },
+  {
+   "id": "result",
+   "kind": "result",
+   "sentences": [
+    {
+     "say": "So the pull shrinks with the area of the sphere."
+    },
+    {
+     "say": "Twice the distance... a quarter of the pull."
+    },
+    {
+     "say": "Triple the distance... only a ninth."
+    }
+   ],
+   "cues": [
+    {
+     "at": 0,
+     "sfx": "chime"
+    }
+   ],
+   "hold": 1.8
+  },
+  {
+   "id": "end",
+   "kind": "summary",
+   "sentences": [
+    {
+     "say": "Same lines, bigger sphere... gravity fades with the square of the distance."
+    }
+   ],
+   "hold": 1.2
+  }
+ ]
+}
