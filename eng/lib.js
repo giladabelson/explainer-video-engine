@@ -343,7 +343,7 @@ export function formulaCard(texStr, { from, to = Infinity, notes = [], pos = 'to
   if (dock) { it.dock = dock; it.upd = (it, t) => { showCard(it, t); dockCard(it, t); }; }
   return it;
 }
-/** dock (opt-in, formulaCard / formulaBuild option): dock = {at, corner:'tl'|'tr', scale:0.45}.
+/** dock (opt-in, formulaCard / formulaBuild option): dock = {at, corner:'tl'|'tr', scale:0.6}.
  * From `at` the card glides (0.6 s easeInOut) to the chosen top corner at reduced scale and stays there
  * until the card's `to`, so the scene is visible again. Uses the CSS `translate`/`scale` properties on top
  * of the card's own transform; the undocked geometry is measured once (deterministic, rise forced to 0). */
@@ -358,7 +358,7 @@ function dockCard(it, t) {
     it.dockGeo = { x: r.left, y: r.top, w: r.width, ox: d.offsetLeft, oy: d.offsetTop };
     s.translate = keep[0]; s.scale = keep[1]; s.setProperty('--rise', keep[2]);
   }
-  const g = it.dockGeo, sc = dk.scale ?? 0.45, p = easeInOut(clamp((t - dk.at) / 0.6)), k = lerp(1, sc, p);
+  const g = it.dockGeo, sc = dk.scale ?? 0.6, p = easeInOut(clamp((t - dk.at) / 0.6)), k = lerp(1, sc, p);
   const tx = (dk.corner || 'tl') === 'tr' ? W - DOCK_M - g.w * sc : DOCK_M, ty = DOCK_M;
   const vx = lerp(g.x, tx, p), vy = lerp(g.y, ty, p);            // wanted visual top-left
   // with transform-origin at the layout box corner: visual top-left = O + translate + k * (rect0 - O)

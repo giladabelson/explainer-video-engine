@@ -107,7 +107,7 @@ lib.js:
   - `formulaBuild([{tex, at, note}], {from, to, pos='top', size=64, notes=[], dock})`: one card that builds the formula
     term by term; each `tex` is the formula so far (new term in `\textcolor{#FB923C}{...}`), crossfade 0.5 s at each `at`,
     optional note under each step; the LAST step is the full exact formula. Card is sized to the widest step.
-  - `dock: {at, corner:'tl'|'tr', scale:0.45}` option of `formulaCard` and `formulaBuild`: at `at` the card glides (0.6 s)
+  - `dock: {at, corner:'tl'|'tr', scale:0.6}` option of `formulaCard` and `formulaBuild`: at `at` the card glides (0.6 s)
     to that top corner at reduced size and stays until `to`, so the scene is visible again (it still counts as the one formula on screen).
   - `derivCard([{tex, why, at, hi}], {from, to, head, css})`: 1500 px card at the top, rows appear one by one at `at`:
     equation left, short plain reason right; `hi: true` = yellow equation. Counts as a formula for the lint.

@@ -130,7 +130,7 @@ export function setup(ctx) {
     { tex: 'F \\;\\propto\\; \\frac{\\textcolor{#FB923C}{\\text{lines}}}{\\textcolor{#C4A8FF}{\\text{area}}}', at: bb.start + 0.4, note: 'pull = how crowded the lines are' },
     { tex: 'F \\;\\propto\\; \\frac{\\textcolor{#FB923C}{\\text{lines}}}{\\textcolor{#C4A8FF}{4\\pi r^2}}', at: bs1.start + 0.6, note: 'a sphere of radius $r$ has area $4\\pi r^2$' },
     { tex: 'F = \\frac{G\\,\\textcolor{#FB923C}{M}\\,\\textcolor{#2DD4BF}{m}}{\\textcolor{#C4A8FF}{r^2}}', at: rb.start + 0.3, note: 'lines $= 4\\pi G M$, so the $4\\pi$ cancels' },
-  ], { from: bb.start + 0.4, to: rs2.start - 0.3, pos: 'top', size: 66, dock: { at: rs0.end + 0.3, corner: 'tr', scale: 0.45 } });
+  ], { from: bb.start + 0.4, to: rs2.start - 0.3, pos: 'top', size: 66, dock: { at: rs0.end + 0.3, corner: 'tr', scale: 0.6 } });
 
   // ---------- 4 result (x = 120): compare r and 2r: same 12 lines, a quarter of the pull
   const side = (R, pull) => {
