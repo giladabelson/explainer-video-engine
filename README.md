@@ -43,7 +43,9 @@ bash eng/make.sh rocket                   # full render
 
 Needs ffmpeg and Google Chrome or Chromium on the machine. For long batches, list video names in `queue.txt` and run `./queue.sh`.
 
-Layout: `eng/` engine, `videos/<name>/` script and scene per video, `briefs/` storyboards, `CONTRACT.md` style rules, `eng/README.md` engine API.
+Layout: `eng/` engine, `videos/<name>/` script and scene per video, `briefs/` storyboards, `CONTRACT.md` style rules, `eng/README.md` engine API, `STUDY-UNITS.md` how the study-unit pages that embed these videos are built.
+
+Version: v2 (10.12.2026). See `eng/README.md` for what changed. Quick check after setup: `bash eng/make.sh rocket --review` should end in `REVIEW PASS`.
 
 ## Note
 

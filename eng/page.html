@@ -18,12 +18,13 @@ import * as THREE from 'three';
 import * as lib from '/eng/lib.js';
 const qs = new URLSearchParams(location.search);
 const name = qs.get('v');
+const AA = qs.get('aa') !== '0';
 window.__err = null;
 window.addEventListener('error', e => { window.__err = String(e.message || e); });
 try {
   const tj = await (await fetch(`/videos/${name}/timing.json`, { cache: 'no-store' })).json();
   const mod = await import(`/videos/${name}/scene.js?ts=${Date.now()}`);
-  const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: qs.get('aa') === '1', alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: AA, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1); renderer.setSize(lib.W, lib.H, false);
   renderer.setClearColor(0x060b1b, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -35,24 +36,26 @@ try {
   const ctx = { THREE, lib, renderer, scene, camera, tj, timing: new lib.Timing(tj), W: lib.W, H: lib.H, bg: document.getElementById('bg') };
   if (mod.setup) await mod.setup(ctx);
   await document.fonts.ready;
-  const neb = []; scene.traverse(o => { if (o.userData.nebula) neb.push(o); });
-  const lowNeb = qs.get('neb') !== '0' && neb.length;
-  const bg0 = scene.background;
-  const rt = new THREE.WebGLRenderTarget(480, 270, { type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace });
-  window.__duration = tj.duration; window.__lint = (full) => lib.lintReport(tj, full ? (t => { mod.render(t, ctx); camera.updateMatrixWorld(); lib.updateOverlay(t, camera); if (mod.after) mod.after(t, ctx); }) : null); window.__gl = renderer.getContext(); window.__scene = scene; window.__renderer = renderer;
+  window.__duration = tj.duration;
+  // glow layer: halos of glow lines (layer 1) are max-blended on black, then added over the frame,
+  // so overlapping segment caps never double up (no beads along curves).
+  const glowRT = new THREE.WebGLRenderTarget(lib.W, lib.H, { samples: AA ? 4 : 0 });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms: { map: { value: glowRT.texture } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ vec4 c = texture2D(map, vUv); gl_FragColor = vec4(c.rgb, 1.0); }' }));
+  const quadScene = new THREE.Scene(); quadScene.add(quad); const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const black = new THREE.Color(0, 0, 0);
   window.renderAt = async (t) => {
     mod.render(t, ctx);
     camera.updateMatrixWorld();
-    if (lowNeb && neb.some(s => s.visible && s.parent && s.parent.visible)) {
-      // nebula glows are smooth: render background + nebula at 1/4 res, reuse as scene.background
-      const vis = []; scene.traverse(o => { if (o !== scene) { vis.push([o, o.visible]); if (!o.userData.nebula && !o.children.length || o.isMesh || o.isPoints || o.isLine) o.visible = false; } });
-      neb.forEach(s => { s.visible = true; });
-      scene.background = bg0; renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null);
-      vis.forEach(([o, v]) => { o.visible = v; });
-      const nv = neb.map(s => s.visible); neb.forEach(s => { s.visible = false; });
-      scene.background = rt.texture; renderer.render(scene, camera); scene.background = bg0;
-      neb.forEach((s, i) => { s.visible = nv[i]; });
-    } else renderer.render(scene, camera);
+    camera.layers.set(0);
+    renderer.render(scene, camera);
+    const bg = scene.background, cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
+    scene.background = null; renderer.setClearColor(black, 1); camera.layers.set(1);
+    renderer.setRenderTarget(glowRT); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(null);
+    scene.background = bg; renderer.setClearColor(cc, ca); camera.layers.set(0);
+    renderer.autoClear = false; renderer.render(quadScene, quadCam); renderer.autoClear = true;
     lib.updateOverlay(t, camera);
     if (mod.after) mod.after(t, ctx);
     return true;

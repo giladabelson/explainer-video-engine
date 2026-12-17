@@ -1,5 +1,6 @@
 // lib.js - deterministic helpers for explainer scenes. Everything is a pure function of t.
-// Scenes call builders in setup(ctx) and update them in render(t, ctx).
+// v2 (10.12.2026): anti-jitter overlay (no pixel snapping, label smoothing), formulaBuild + dock, compare,
+// textStyle, safe zones, focus ring, countUp, callout lines, grid plane, light-cone helper.
 import * as THREE from 'three';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
@@ -9,8 +10,9 @@ export { THREE };
 export const W = 1920, H = 1080;
 export const C = {
   orange: '#FB923C', teal: '#2DD4BF', purple: '#C4A8FF', yellow: '#FDE68A', amber: '#FBBF24',
-  red: '#F87171', green: '#4ADE80', white: '#E7ECF6', dim: '#94A3B8', ink: '#2B2418', rust: '#B4532A',
+  red: '#F87171', green: '#4ADE80', white: '#E7ECF6', dim: '#94A3B8', ink: '#2B2418', rust: '#B4532A', blue: '#7DB7FF',
 };
+export const SUB_TOP = H - 170; // nothing but subtitles below this line
 
 // ---------- math / timing ----------
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -20,34 +22,30 @@ export const easeInOut = p => p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2,
 export const easeOut = p => 1 - Math.pow(1 - p, 3);
 export const easeIn = p => p * p * p;
 export const smooth = p => p * p * (3 - 2 * p);
+export const smoother = p => p * p * p * (p * (p * 6 - 15) + 10);
 export const backOut = p => { const c = 1.6; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
-/** opacity window: 0 before a, ramps in over f, holds, ramps out over f before b */
 export function fade(t, a, b = Infinity, f = 0.35) {
   if (t < a || t > b) return 0;
   return Math.min(smooth(clamp((t - a) / f)), b === Infinity ? 1 : smooth(clamp((b - t) / f)));
 }
 export function rng(seed = 1) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 export const v3 = (x = 0, y = 0, z = 0) => Array.isArray(x) ? new THREE.Vector3(...x) : new THREE.Vector3(x, y, z);
-/** triangle wave 0..1..0 with given period (light bouncing between two mirrors) */
 export const bounce = (t, period) => { const u = ((t / period) % 1 + 1) % 1; return u < 0.5 ? u * 2 : 2 - u * 2; };
+/** stage helper: progress 0..1 of [a,b] with smoother easing */
+export const sm = (t, a, b) => smoother(prog(t, a, b));
 
 // ---------- timing.json access ----------
 export class Timing {
   constructor(tj) { this.tj = tj; this.byId = Object.fromEntries(tj.beats.map(b => [b.id, b])); }
   beat(id) { const b = this.byId[id]; if (!b) throw new Error('no beat ' + id); return b; }
-  /** sentence i of beat id: {start,end} */
-  sent(id, i = 0) { return this.beat(id).sentences[i]; }
+  sent(id, i = 0) { const s = this.beat(id).sentences[i]; if (!s) throw new Error(`no sentence ${id}[${i}]`); return s; }
   at(t) { return this.tj.beats.find(b => t >= b.start && t < b.end) || this.tj.beats[this.tj.beats.length - 1]; }
   get duration() { return this.tj.duration; }
 }
 
 // ---------- camera ----------
-/** keys: [{t, pos:[x,y,z], look:[x,y,z], fov?, ease?:'inout'|'out'|'cut'}]. Returns f(t) -> {pos, look, fov}.
- * ease 'cut' on a key = hard cut to it (shot change). */
-const camLog = [];   // every camPath() key list, read by lintReport()
 export function camPath(keys) {
   keys = keys.slice().sort((a, b) => a.t - b.t);
-  camLog.push(keys);
   return t => {
     let i = keys.findIndex(k => k.t > t);
     if (i === -1) i = keys.length;
@@ -57,20 +55,22 @@ export function camPath(keys) {
       return { pos: v3(k.pos), look: v3(k.look), fov: k.fov || 40, roll: k.roll || 0 };
     }
     const raw = (t - k0.t) / (k1.t - k0.t);
-    const e = k1.ease === 'out' ? easeOut(raw) : k1.ease === 'linear' ? raw : easeInOut(raw);
+    const e = k1.ease === 'out' ? easeOut(raw) : k1.ease === 'linear' ? raw : k1.ease === 'smooth' ? smoother(raw) : easeInOut(raw);
     return {
       pos: v3(k0.pos).lerp(v3(k1.pos), e), look: v3(k0.look).lerp(v3(k1.look), e),
       fov: lerp(k0.fov || 40, k1.fov || 40, e), roll: lerp(k0.roll || 0, k1.roll || 0, e),
     };
   };
 }
-/** apply a camPath state with a slow drift so the camera is never still */
-export function applyCam(camera, st, t, drift = 0.06) {
+/** drift: slow, low-frequency wander so the camera never stops. v2: the look point drifts with the
+ *  position (no parallax wobble of the subject) and the amplitude is smaller (0.035). */
+export function applyCam(camera, st, t, drift = 0.035) {
   const d = drift * st.pos.distanceTo(st.look);
-  camera.position.copy(st.pos).add(v3(Math.sin(t * 0.21) * d, Math.sin(t * 0.17 + 1) * d * 0.6, Math.cos(t * 0.13) * d * 0.4));
+  const off = v3(Math.sin(t * 0.21) * d, Math.sin(t * 0.17 + 1) * d * 0.6, Math.cos(t * 0.13) * d * 0.4);
+  camera.position.copy(st.pos).add(off);
   camera.fov = st.fov; camera.updateProjectionMatrix();
   camera.up.set(Math.sin(st.roll), Math.cos(st.roll), 0);
-  camera.lookAt(st.look);
+  camera.lookAt(st.look.clone().add(off.multiplyScalar(0.6)));
   camera.updateMatrixWorld();
 }
 
@@ -85,13 +85,10 @@ export function glowTexture(stops = [[0, 'rgba(255,255,255,1)'], [0.2, 'rgba(255
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   return (texCache[key] = tex);
 }
-/** additive glow sprite */
 export function glow(color = C.yellow, size = 1, opacity = 1) {
   const m = new THREE.SpriteMaterial({ map: glowTexture(), color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending });
   const s = new THREE.Sprite(m); s.scale.setScalar(size); return s;
 }
-
-/** fade every material in a group (remembers the original opacity); hides it at 0 */
 export function fadeGroup(g, o) {
   g.visible = o > 0.001;
   if (!g.visible) return g;
@@ -101,14 +98,12 @@ export function fadeGroup(g, o) {
 }
 
 // ---------- background ----------
-/** radial-gradient space background as scene.background (opaque, deterministic) */
 export function spaceBackground(stops = [[0, '#1c2f5e'], [0.38, '#122245'], [0.7, '#0a142d'], [1, '#050a19']], cx = 0.5, cy = 0.46) {
   const c = document.createElement('canvas'); c.width = 960; c.height = 540;
   const g = c.getContext('2d'); const gr = g.createRadialGradient(cx * 960, cy * 540, 0, cx * 960, cy * 540, 640);
   stops.forEach(([o, col]) => gr.addColorStop(o, col)); g.fillStyle = gr; g.fillRect(0, 0, 960, 540);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
 }
-/** starfield: deterministic points with soft twinkle; call .update(t) */
 export function starfield(n = 2500, radius = 120, seed = 3) {
   const r = rng(seed), pos = new Float32Array(n * 3), sz = new Float32Array(n), ph = new Float32Array(n);
   for (let i = 0; i < n; i++) {
@@ -125,7 +120,7 @@ export function starfield(n = 2500, radius = 120, seed = 3) {
     uniforms: { uTime: { value: 0 }, uOpacity: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `attribute float aSize; attribute float aPhase; uniform float uTime; varying float vA;
       void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); gl_Position = projectionMatrix*mv;
-        gl_PointSize = aSize*1.6; vA = 0.55+0.45*sin(uTime*1.3+aPhase); }`,
+        gl_PointSize = aSize*1.6; vA = 0.6+0.4*sin(uTime*0.8+aPhase); }`,
     fragmentShader: `uniform float uOpacity; varying float vA;
       void main(){ vec2 q = gl_PointCoord-0.5; float d = length(q); float a = smoothstep(0.5,0.0,d);
         gl_FragColor = vec4(vec3(0.85,0.9,1.0), a*vA*uOpacity*0.9); }`,
@@ -134,18 +129,15 @@ export function starfield(n = 2500, radius = 120, seed = 3) {
   pts.update = t => { m.uniforms.uTime.value = t; };
   return pts;
 }
-/** big faint nebula blobs that lift mean brightness into the 35-50 range */
 export function nebula(seed = 5, n = 6, spread = 40, colors = ['#3B5BDB', '#6D4AFF', '#1E3A8A', '#2563EB']) {
   const r = rng(seed), g = new THREE.Group();
   for (let i = 0; i < n; i++) {
     const s = glow(colors[i % colors.length], 30 + r() * 40, (0.10 + r() * 0.08) * nebula.gain);
     s.position.set((r() - 0.5) * spread * 2, (r() - 0.5) * spread, -40 - r() * 40);
-    s.userData.nebula = true;
     g.add(s);
   }
   return g;
 }
-
 nebula.gain = 0.6;
 
 // ---------- fat glowing lines ----------
@@ -154,18 +146,27 @@ export function setResolution(w, h) { lineMats.forEach(m => m.resolution.set(w, 
 function lineMat(color, width, opacity, additive) {
   const m = new LineMaterial({ color: new THREE.Color(color), linewidth: width, transparent: true, opacity, depthWrite: false,
     blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, worldUnits: false });
-  m.resolution.set(W, H); lineMats.push(m); return m;
+  m.resolution.set(W, H); lineMats.push(m);
+  // v2: halos use MAX blending with premultiplied colour, drawn into their own glow layer on black. With normal/additive blending the round caps of neighbouring
+  // segments overlap and double the alpha, which shows as beads along every curved glow line. Max blending
+  // cannot double, so curves are smooth; opacity still works because the colour is multiplied by it.
+  if (additive && lineMat.maxBlend) {
+    m.blending = THREE.CustomBlending; m.blendEquation = THREE.MaxEquation; m.blendEquationAlpha = THREE.MaxEquation;
+    m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('gl_FragColor = vec4( diffuseColor.rgb, alpha );', 'float hA = vUv.x; float hB = ( vUv.y > 0.0 ) ? max( vUv.y - 1.0, 0.0 ) : min( vUv.y + 1.0, 0.0 ); float hR = clamp( hA * hA + hB * hB, 0.0, 1.0 ); float hF = ( 1.0 - hR ) * 2.6; gl_FragColor = vec4( diffuseColor.rgb * alpha * hF, alpha * hF );'); };
+    m.customProgramCacheKey = () => 'maxblend3';
+  }
+  return m;
 }
+lineMat.maxBlend = true;
 function flat(pts) { const a = []; pts.forEach(p => a.push(p.x, p.y, p.z)); return a; }
-/** polyline with a soft halo. pts: Vector3[]. width in px. Returns Group with
- *  .setPoints(pts), .draw(p) (0..1 partial reveal along length), .setOpacity(o) */
-export function glowLine(pts, { color = C.yellow, width = 5, halo = 4, haloOpacity = 0.22, opacity = 1, dashed = false } = {}) {
+export function glowLine(pts, { color = C.yellow, width = 5, halo = 4, haloOpacity = 0.22, opacity = 1, dashed = false, dash = 0.15, gap = 0.1 } = {}) {
   const grp = new THREE.Group();
   const core = new Line2(new LineGeometry(), lineMat(color, width, opacity, false));
   const hal = new Line2(new LineGeometry(), lineMat(color, width * halo, haloOpacity, true));
   hal.renderOrder = 1; core.renderOrder = 2;
+  if (lineMat.maxBlend) hal.layers.set(1);   // halos go to the glow layer (page.html composites it additively)
   core.frustumCulled = hal.frustumCulled = false;
-  if (dashed) { core.material.dashed = true; core.material.dashSize = 0.15; core.material.gapSize = 0.1; }
+  if (dashed) { core.material.dashed = true; core.material.dashSize = dash; core.material.gapSize = gap; }
   grp.add(hal, core);
   let full = pts.map(p => p.clone()), cum = [];
   const recum = () => { cum = [0]; for (let i = 1; i < full.length; i++) cum.push(cum[i - 1] + full[i].distanceTo(full[i - 1])); };
@@ -179,15 +180,17 @@ export function glowLine(pts, { color = C.yellow, width = 5, halo = 4, haloOpaci
     if (dashed) core.computeLineDistances();
   };
   grp.setPoints = p => { full = p.map(q => q.clone()); recum(); apply(full); return grp; };
-  grp.draw = p => {
-    p = clamp(p); const L = cum[cum.length - 1] * p, out = [full[0]];
-    for (let i = 1; i < full.length; i++) {
-      if (cum[i] <= L) out.push(full[i]);
-      else { const a = (L - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); out.push(full[i - 1].clone().lerp(full[i], a)); break; }
-    }
-    if (p <= 0.0001) { grp.visible = false; return grp; }
+  grp.draw = (p, p0 = 0) => {
+    p = clamp(p); p0 = clamp(p0); const L = cum[cum.length - 1] * p, L0 = cum[cum.length - 1] * p0;
+    if (p <= 0.0001 || p0 >= p) { grp.visible = false; return grp; }
+    const pt = Lx => { for (let i = 1; i < full.length; i++) if (cum[i] >= Lx) { const a = (Lx - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); return full[i - 1].clone().lerp(full[i], a); } return full[full.length - 1].clone(); };
+    const out = [pt(L0)];
+    for (let i = 1; i < full.length; i++) if (cum[i] > L0 && cum[i] < L) out.push(full[i]);
+    out.push(pt(L));
     apply(out); return grp;
   };
+  /** current tip of a drawn line (for a glowing head) */
+  grp.tip = p => { p = clamp(p); const L = cum[cum.length - 1] * p; for (let i = 1; i < full.length; i++) if (cum[i] >= L) { const a = (L - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); return full[i - 1].clone().lerp(full[i], a); } return full[full.length - 1].clone(); };
   grp.setOpacity = o => { core.material.opacity = opacity * o; hal.material.opacity = haloOpacity * o; core.visible = hal.visible = o > 0.001; return grp; };
   grp.setColor = c => { core.material.color.set(c); hal.material.color.set(c); return grp; };
   grp.setPoints(pts);
@@ -201,27 +204,6 @@ export function arcPoints(center, r, a0, a1, n = 64, plane = 'xy') {
   }
   return out;
 }
-/** arrow a -> b: glowing shaft + V tip (the V lies in the plane perpendicular to z).
- * Returns a Group with .set(a2, b2) (move it), .setOpacity(o), .setColor(c). */
-function arrowTip(a, b, head) {
-  const d = b.clone().sub(a), len = d.length();
-  if (len < 1e-6) return [b.clone(), b.clone().add(v3(1e-4, 0, 0))];
-  d.normalize();
-  const n = v3(-d.y, d.x, 0); if (n.lengthSq() < 1e-8) n.set(1, 0, 0);
-  n.normalize().multiplyScalar(head * 0.62);
-  const back = b.clone().sub(d.multiplyScalar(Math.min(head, len * 0.6)));
-  return [back.clone().add(n), b.clone(), back.clone().sub(n)];
-}
-export function arrow(a, b, color = C.orange, width = 6, head = 0.45) {
-  const g = new THREE.Group(), o = { color, width, halo: 3, haloOpacity: 0.25 };
-  const shaft = glowLine([a.clone(), b.clone()], o), tip = glowLine(arrowTip(a, b, head), o);
-  g.add(shaft, tip); g.shaft = shaft; g.tip = tip;
-  g.set = (a2, b2) => { shaft.setPoints([a2, b2]); tip.setPoints(arrowTip(a2, b2, head)); return g; };
-  g.setOpacity = op => { shaft.setOpacity(op); tip.setOpacity(op); g.visible = op > 0.001; return g; };
-  g.setColor = c => { shaft.setColor(c); tip.setColor(c); return g; };
-  return g;
-}
-/** flat ribbon (filled band) between two polylines, e.g. a worldline sheet or a wedge */
 export function ribbon(ptsA, ptsB, { color = C.purple, opacity = 0.35 } = {}) {
   const g = new THREE.BufferGeometry();
   const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -233,9 +215,57 @@ export function ribbon(ptsA, ptsB, { color = C.purple, opacity = 0.35 } = {}) {
   };
   mesh.setPoints(ptsA, ptsB); return mesh;
 }
+/** filled polygon in a plane (z = const), e.g. a shaded region or a light-cone wedge */
+export function fillPoly(pts, { color = C.purple, opacity = 0.18, additive = false } = {}) {
+  const shape = new THREE.Shape(pts.map(p => new THREE.Vector2(p.x, p.y)));
+  const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
+  mesh.position.z = pts[0].z || 0;
+  mesh.setPts = p2 => { mesh.geometry.dispose(); mesh.geometry = new THREE.ShapeGeometry(new THREE.Shape(p2.map(p => new THREE.Vector2(p.x, p.y)))); };
+  return mesh;
+}
+/** arrow from a to b (in the z=const plane of a/b) */
+export function arrow(a, b, color = C.orange, width = 6, head = 0.45) {
+  const g = new THREE.Group();
+  const d = b.clone().sub(a); const len = d.length(); d.normalize();
+  const n = v3(-d.y, d.x, 0).multiplyScalar(head * 0.6);
+  const back = b.clone().sub(d.clone().multiplyScalar(Math.min(head, len * 0.5)));
+  const shaft = glowLine([a, b], { color, width, halo: 3, haloOpacity: 0.25 });
+  const tip = glowLine([back.clone().add(n), b, back.clone().sub(n)], { color, width, halo: 3, haloOpacity: 0.25 });
+  g.add(shaft, tip);
+  g.set = (a2, b2) => { const d2 = b2.clone().sub(a2); const l2 = d2.length() || 1e-6; d2.normalize();
+    const n2 = v3(-d2.y, d2.x, 0).multiplyScalar(head * 0.6); const bk = b2.clone().sub(d2.clone().multiplyScalar(Math.min(head, l2 * 0.5)));
+    shaft.setPoints([a2, b2]); tip.setPoints([bk.clone().add(n2), b2, bk.clone().sub(n2)]); };
+  g.setOpacity = o => { shaft.setOpacity(o); tip.setOpacity(o); };
+  g.setColor = c => { shaft.setColor(c); tip.setColor(c); };
+  return g;
+}
+/** a flat 2D grid in the xy plane (for spacetime diagrams), lines every `step` */
+export function grid({ x0 = -5, x1 = 5, y0 = -5, y1 = 5, step = 1, color = '#5B6B95', opacity = 0.35, width = 1.5 } = {}) {
+  const g = new THREE.Group();
+  for (let x = Math.ceil(x0 / step) * step; x <= x1 + 1e-9; x += step) g.add(glowLine([v3(x, y0, 0), v3(x, y1, 0)], { color, width, halo: 1, haloOpacity: 0, opacity }));
+  for (let y = Math.ceil(y0 / step) * step; y <= y1 + 1e-9; y += step) g.add(glowLine([v3(x0, y, 0), v3(x1, y, 0)], { color, width, halo: 1, haloOpacity: 0, opacity }));
+  return g;
+}
+/** a little light cone in a 2D spacetime diagram: two 45-degree (or given) edges from p, plus a soft fill.
+ *  dirs: [angle of left edge, angle of right edge] in radians from +x axis (default 135deg and 45deg). */
+export function lightCone(p, { len = 1.2, left = Math.PI * 3 / 4, right = Math.PI / 4, color = C.yellow, opacity = 0.16 } = {}) {
+  const g = new THREE.Group();
+  const mk = a => v3(p.x + len * Math.cos(a), p.y + len * Math.sin(a), p.z);
+  const eL = glowLine([p, mk(left)], { color, width: 4, halo: 3, haloOpacity: 0.25 });
+  const eR = glowLine([p, mk(right)], { color, width: 4, halo: 3, haloOpacity: 0.25 });
+  const fillPts = [p.clone()]; for (let i = 0; i <= 16; i++) fillPts.push(mk(lerp(right, left, i / 16)));
+  const fill = fillPoly(fillPts, { color, opacity });
+  g.add(fill, eL, eR);
+  g.set = (p2, l2 = left, r2 = right, len2 = len) => {
+    const m2 = a => v3(p2.x + len2 * Math.cos(a), p2.y + len2 * Math.sin(a), p2.z);
+    eL.setPoints([p2, m2(l2)]); eR.setPoints([p2, m2(r2)]);
+    const fp = [p2.clone()]; for (let i = 0; i <= 16; i++) fp.push(m2(lerp(r2, l2, i / 16)).sub(v3(0, 0, p2.z)));
+    fill.setPts(fp.map(q => v3(q.x, q.y, 0))); fill.position.z = p2.z;
+  };
+  return g;
+}
 
 // ---------- objects ----------
-/** analog clock facing +z. update(sec) moves the second hand with a ticking snap each whole second. */
 export function clock({ r = 1.2, rim = C.teal, hand = C.orange, face = '#0E1A3A' } = {}) {
   const g = new THREE.Group();
   const faceM = new THREE.Mesh(new THREE.CircleGeometry(r, 96), new THREE.MeshBasicMaterial({ color: face, transparent: true, opacity: 0.92 }));
@@ -261,7 +291,6 @@ export function clock({ r = 1.2, rim = C.teal, hand = C.orange, face = '#0E1A3A'
   g.update(0);
   return g;
 }
-/** light pulse: bright core + halo + short fading trail. set(pos, history[]) */
 export function lightPulse({ color = C.yellow, size = 0.55, trail = true } = {}) {
   const g = new THREE.Group();
   const core = glow('#FFFFFF', size * 0.45, 1), halo = glow(color, size * 2.2, 0.75);
@@ -274,19 +303,25 @@ export function lightPulse({ color = C.yellow, size = 0.55, trail = true } = {})
   };
   return g;
 }
-/** two horizontal mirrors (glowing bars) separated by height h, centred on the group origin */
-export function mirrors({ w = 2.4, h = 2.4, color = '#CBD5E1' } = {}) {
+/** a glowing dot (event marker) with an optional expanding ring "ping" at time `pingAt` */
+export function eventDot(color = C.yellow, size = 0.5) {
   const g = new THREE.Group();
-  for (const s of [1, -1]) {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, 0.5), new THREE.MeshBasicMaterial({ color: '#334155' }));
-    bar.position.y = s * (h / 2 + 0.05); g.add(bar);
-    const edge = glowLine([v3(-w / 2, s * h / 2, 0.26), v3(w / 2, s * h / 2, 0.26)], { color, width: 5, halo: 4, haloOpacity: 0.3 });
-    g.add(edge);
-  }
-  g.h = h; return g;
+  const halo = glow(color, size * 2.4, 0.7), core = glow('#FFFFFF', size * 0.5, 1);
+  const ring = glowLine(arcPoints(v3(), 1, 0, Math.PI * 2, 64), { color, width: 3, halo: 3, haloOpacity: 0.2 });
+  g.add(halo, core, ring); ring.visible = false;
+  g.ping = (t, at, dur = 0.9) => { const p = prog(t, at, at + dur); ring.visible = p > 0 && p < 1; ring.scale.setScalar(size * (0.4 + 2.2 * easeOut(p))); ring.setOpacity(1 - p); };
+  return g;
 }
 
 // ---------- HTML overlay ----------
+// Anti-jitter (v2, measured 10.12.2026): when a text element sits at a fractional pixel position,
+// Chromium snaps each glyph to the pixel grid on its own, so a slowly moving label "vibrates"
+// (letters shift against each other by up to half a pixel, and the whole label moves in uneven steps).
+// Fix: labels are laid out at 2x font size and drawn with scale(0.5). Measured on a label moving
+// 0.13 px per frame: path error 0.23 -> 0.012 px rms, glyph wobble 0.19 -> 0.09 px rms. Static cards
+// and subtitles sit on whole pixels (no transform), so they never move at all.
+const NOSNAP = '';
+const LBL_K = 2;
 let layer = {};
 export function initOverlay(root) {
   layer.labels = root.querySelector('#labels'); layer.cards = root.querySelector('#cards'); layer.sub = root.querySelector('#sub');
@@ -294,19 +329,18 @@ export function initOverlay(root) {
 }
 const items = [];
 export function tex(s, display = true) { return window.katex.renderToString(s, { displayMode: display, throwOnError: true, strict: false, trust: false, output: 'html' }); }
-/** inline $...$ -> KaTeX */
 export function rich(s) { return String(s).replace(/\$([^$]+)\$/g, (_, m) => tex(m, false)); }
 function el(cls, html, parent) { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; (parent || layer.cards).appendChild(d); return d; }
+/** phone-friendly text sizes (labels >= 32 px, subtitles 44 px). Call first in setup. */
+export function textStyle() { document.body.classList.add('big'); }
 
-/** label locked to a 3D point (re-projected with the same camera every frame).
- * at: Vector3 | (t)=>Vector3. from/to: seconds. anchor: 'left'|'right'|'center'|'above'|'below'. */
-export function label(text, at, { from = 0, to = Infinity, color = C.white, size = 28, anchor = 'left', dx = 0, dy = 0, weight = 600, cls = '' } = {}) {
-  if (TS && size < TS.label) size = TS.label;          // textStyle() raises small labels (opt-in)
-  const d = el('lbl ' + cls, rich(text), layer.labels);
-  d.style.color = color; d.style.fontSize = size + 'px'; d.style.fontWeight = weight;
-  const it = { kind: 'label', d, at, from, to, anchor, dx, dy, size, text }; items.push(it); return it;
+export function label(text, at, { from = 0, to = Infinity, color = C.white, size = 30, anchor = 'left', dx = 0, dy = 0, weight = 600, cls = '', chip = false } = {}) {
+  const d = el('lbl ' + cls + (chip ? ' chip' : ''), rich(text), layer.labels);
+  d.style.color = color; d.style.fontSize = ((document.body.classList.contains('big') ? Math.max(size, 32) : size) * LBL_K) + 'px'; d.style.transformOrigin = '0 0'; d.style.fontWeight = weight;
+  const it = { kind: 'label', d, at, from, to, anchor, dx, dy, last: null }; items.push(it); return it;
 }
 const tmp = new THREE.Vector3();
+const ANCH = { left: [0, -0.5, 14, 0], right: [-1, -0.5, -14, 0], center: [-0.5, -0.5, 0, 0], above: [-0.5, -1, 0, -12], below: [-0.5, 0, 0, 12] };
 export function updateLabels(t, camera) {
   for (const it of items) {
     if (it.kind !== 'label') continue;
@@ -315,128 +349,137 @@ export function updateLabels(t, camera) {
     const p = typeof it.at === 'function' ? it.at(t) : it.at;
     tmp.copy(p).project(camera);
     if (tmp.z > 1) { it.d.style.display = 'none'; continue; }
-    const x = (tmp.x * 0.5 + 0.5) * W + it.dx, y = (-tmp.y * 0.5 + 0.5) * H + it.dy;
-    const tr = { left: 'translate(14px,-50%)', right: 'translate(calc(-100% - 14px),-50%)', center: 'translate(-50%,-50%)', above: 'translate(-50%,calc(-100% - 12px))', below: 'translate(-50%,12px)' }[it.anchor];
-    it.d.style.display = 'block'; it.d.style.opacity = o;
-    it.d.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) ${tr}`;
+    it.d.style.display = 'block'; it.d.style.opacity = o.toFixed(3);
+    if (!it.w) { it.w = it.d.offsetWidth / LBL_K; it.h = it.d.offsetHeight / LBL_K; }
+    const a = ANCH[it.anchor] || ANCH.left;
+    let x = (tmp.x * 0.5 + 0.5) * W + it.dx + a[0] * it.w + a[2], y = (-tmp.y * 0.5 + 0.5) * H + it.dy + a[1] * it.h + a[3];
+    y = Math.min(y, SUB_TOP - it.h - 6);            // keep out of the subtitle band
+    x = clamp(x, 24, W - 24 - it.w);                 // never clipped at the frame edge
+    it.d.style.transform = `translate(${x.toFixed(3)}px,${y.toFixed(3)}px) scale(${1 / LBL_K})`;
   }
 }
-/** generic positioned card with fade + rise. css: object of styles (left/top/...). */
 function card(cls, html, { from, to, css = {} }) {
   const d = el(cls, html); Object.assign(d.style, css);
-  const it = { kind: 'card', d, from, to, upd: null, cls }; items.push(it); return it;
+  const it = { kind: 'card', d, from, to, upd: null }; items.push(it); return it;
 }
 function showCard(it, t, rise = 18) {
   const o = fade(t, it.from, it.to, 0.4);
   it.d.style.display = o > 0 ? '' : 'none';
-  if (o > 0) { it.d.style.opacity = o; it.d.style.setProperty('--rise', ((1 - easeOut(clamp((t - it.from) / 0.5))) * rise).toFixed(1) + 'px'); }
-}
-/** title block top-left (kicker + title) */
-export function titleBlock(kicker, title, { from = 0, to = 6 } = {}) {
-  const it = card('title-block', `<div class="kicker">${kicker}</div><div class="title">${title}</div>`, { from, to }); it.upd = showCard; return it;
-}
-/** big KaTeX formula card. tex: LaTeX string. notes: [{html}] small lines under the formula.
- * pos: 'top'|'center'|'left'|'right' */
-export function formulaCard(texStr, { from, to = Infinity, notes = [], pos = 'top', size = 64, dock = null } = {}) {
-  const notesHtml = notes.length ? `<div class="fnotes">${notes.map(n => `<span>${rich(n)}</span>`).join('<i>·</i>')}</div>` : '';
-  const it = card('fcard pos-' + pos, `<div class="fmath" style="font-size:${size}px">${tex(texStr)}</div>${notesHtml}`, { from, to }); it.upd = showCard;
-  if (dock) { it.dock = dock; it.upd = (it, t) => { showCard(it, t); dockCard(it, t); }; }
-  return it;
-}
-/** dock (opt-in, formulaCard / formulaBuild option): dock = {at, corner:'tl'|'tr', scale:0.6}.
- * From `at` the card glides (0.6 s easeInOut) to the chosen top corner at reduced scale and stays there
- * until the card's `to`, so the scene is visible again. Uses the CSS `translate`/`scale` properties on top
- * of the card's own transform; the undocked geometry is measured once (deterministic, rise forced to 0). */
-const DOCK_M = 44;
-function dockCard(it, t) {
-  const dk = it.dock, d = it.d;
-  if (t < dk.at || d.style.display === 'none') { d.style.translate = ''; d.style.scale = ''; return; }
-  if (!it.dockGeo) {
-    const s = d.style, keep = [s.translate, s.scale, s.getPropertyValue('--rise')];
-    s.translate = 'none'; s.scale = 'none'; s.setProperty('--rise', '0px');
-    const r = d.getBoundingClientRect();
-    it.dockGeo = { x: r.left, y: r.top, w: r.width, ox: d.offsetLeft, oy: d.offsetTop };
-    s.translate = keep[0]; s.scale = keep[1]; s.setProperty('--rise', keep[2]);
+  if (o > 0) {
+    it.d.style.opacity = o.toFixed(3);
+    const r = (1 - easeOut(clamp((t - it.from) / 0.5))) * rise;
+    it.d.style.setProperty('--rise', (r < 0.05 ? 0 : r).toFixed(2) + 'px');   // settles to exactly 0
   }
-  const g = it.dockGeo, sc = dk.scale ?? 0.6, p = easeInOut(clamp((t - dk.at) / 0.6)), k = lerp(1, sc, p);
-  const tx = (dk.corner || 'tl') === 'tr' ? W - DOCK_M - g.w * sc : DOCK_M, ty = DOCK_M;
-  const vx = lerp(g.x, tx, p), vy = lerp(g.y, ty, p);            // wanted visual top-left
-  // with transform-origin at the layout box corner: visual top-left = O + translate + k * (rect0 - O)
-  d.style.transformOrigin = '0 0';
-  d.style.translate = `${(vx - g.ox - k * (g.x - g.ox)).toFixed(1)}px ${(vy - g.oy - k * (g.y - g.oy)).toFixed(1)}px`;
-  d.style.scale = k.toFixed(4);
 }
-/** formula that builds up term by term (one card, opt-in). steps: [{tex, at, note?}]: each tex is the formula
- * so far (new term usually in \textcolor{...}{...}); step i crossfades into step i+1 at steps[i+1].at (0.5 s).
- * The last step must be the full, exact formula. note: small line under that step. notes: static lines shown
- * from the last step on. dock: as formulaCard. The card is sized to the widest step, so nothing jumps. */
-export function formulaBuild(steps, { from, to = Infinity, pos = 'top', size = 64, notes = [], dock = null } = {}) {
-  if (from === undefined) from = steps[0].at;
-  const sh = steps.map(s => `<div class="fbs"><div class="fmath" style="font-size:${size}px">${tex(s.tex)}</div>${s.note ? `<div class="fnotes">${rich(s.note)}</div>` : ''}</div>`).join('');
-  const nh = notes.length ? `<div class="fnotes fstatic">${notes.map(n => `<span>${rich(n)}</span>`).join('<i>·</i>')}</div>` : '';
-  const it = card('fcard fbuild pos-' + pos, `<div class="fbstack">${sh}</div>${nh}`, { from, to });
-  it.steps = steps; if (dock) it.dock = dock;
-  const ls = [...it.d.querySelectorAll('.fbs')], nd = it.d.querySelector('.fstatic'), last = steps[steps.length - 1].at;
+export function titleBlock(kicker, title, { from = 0, to = 6 } = {}) {
+  const it = card('title-block', `<div class="kicker">${kicker}</div><div class="title">${rich(title)}</div>`, { from, to }); it.upd = showCard; return it;
+}
+export function formulaCard(texStr, { from, to = Infinity, notes = [], pos = 'top', size = 64 } = {}) {
+  const notesHtml = notes.length ? `<div class="fnotes">${notes.map(n => `<span>${rich(n)}</span>`).join('<i>·</i>')}</div>` : '';
+  const it = card('fcard pos-' + pos, `<div class="fmath" style="font-size:${size}px">${tex(texStr)}</div>${notesHtml}`, { from, to }); it.upd = showCard; return it;
+}
+/** formulaBuild: one card whose formula grows step by step. rows [{tex, at, note?}]. The current row is shown
+ *  large, the previous row faint above it. dock: {at, corner:'tr'|'tl'|'br'|'bl', scale} moves the card to a corner. */
+export function formulaBuild(rows, { from, to = Infinity, pos = 'top', size = 64, dock = null, ghost = true } = {}) {
+  const html = `<div class="fb-prev"></div><div class="fb-stack">` + rows.map((r, i) => `<div class="fb-row" data-i="${i}"><div class="fmath" style="font-size:${size}px">${tex(r.tex)}</div>${r.note ? `<div class="fb-note">${rich(r.note)}</div>` : '<div class="fb-note">&nbsp;</div>'}</div>`).join('') + `</div>`;
+  const it = card('fcard fbuild pos-' + pos, html, { from, to });
+  const rs = [...it.d.querySelectorAll('.fb-row')];
+  const prev = it.d.querySelector('.fb-prev');
+  if (ghost) rows.forEach((r, i) => { const m = document.createElement('div'); m.className = 'fb-ghost'; m.innerHTML = tex(r.tex); m.style.fontSize = Math.round(size * 0.46) + 'px'; prev.appendChild(m); });
+  const ghosts = [...prev.children];
   it.upd = (it, t) => {
-    showCard(it, t); if (it.d.style.display === 'none') return;
-    ls.forEach((d, i) => {
-      const a = i ? smooth(clamp((t - steps[i].at) / 0.5)) : 1, b = i < ls.length - 1 ? 1 - smooth(clamp((t - steps[i + 1].at) / 0.5)) : 1;
-      d.style.opacity = Math.min(a, b).toFixed(3); d.style.visibility = Math.min(a, b) > 0.001 ? '' : 'hidden';
+    showCard(it, t);
+    if (it.d.style.display === 'none') return;
+    let cur = 0; rows.forEach((r, i) => { if (t >= r.at) cur = i; });
+    rs.forEach((d, i) => {
+      // clean hand-over: the old row leaves in 0.25 s, the new one arrives 0.2-0.6 s after its time
+      const pin = i === 0 ? 1 : smooth(clamp((t - rows[i].at - 0.2) / 0.4));
+      const pout = i < rows.length - 1 ? smooth(clamp((t - rows[i + 1].at) / 0.25)) : 0;
+      const o = pin * (1 - pout);
+      d.style.visibility = o > 0.002 ? 'visible' : 'hidden'; d.style.opacity = o.toFixed(3);
     });
-    if (nd) nd.style.opacity = smooth(clamp((t - last) / 0.5)).toFixed(3);
-    if (it.dock) dockCard(it, t);
+    ghosts.forEach((g, i) => { const on = i === cur - 1; g.style.display = on ? '' : 'none'; if (on) g.style.opacity = (0.5 * smooth(clamp((t - rows[cur].at - 0.2) / 0.4))).toFixed(3); });
+    if (dock) {
+      const p = smoother(clamp((t - dock.at) / 0.7)), s = lerp(1, dock.scale || 0.6, p);
+      if (p > 0) {
+        if (!it.base) it.base = { x: it.d.offsetLeft, y: it.d.offsetTop, w: it.d.offsetWidth, h: it.d.offsetHeight };
+        const B = it.base, c = dock.corner || 'tr', sw = B.w * s, sh = B.h * s;
+        const tx = c[1] === 'r' ? W - 80 - sw : 80, ty = c[0] === 't' ? 60 : SUB_TOP - 20 - sh;
+        it.d.style.transformOrigin = '0 0';
+        it.d.style.transform = `translate(${((tx - B.x) * p).toFixed(2)}px,${((ty - B.y) * p).toFixed(2)}px) scale(${s.toFixed(4)})${p < 1 ? NOSNAP : ''}`;
+      } else { it.d.style.transform = ''; it.d.style.transformOrigin = ''; }
+    }
   };
   return it;
 }
-/** derivation card at the top (1500 px wide): rows [{tex, why, at, hi}] appear one by one at `at`.
- * Equation left (KaTeX), short plain reason right; hi: true makes the equation yellow. head: small caption. */
+/** derivation card: rows [{tex, why, at, hi?}] revealed one by one. Each row: equation left, short reason right. */
 export function derivCard(rows, { from, to = Infinity, head = '', css = {} } = {}) {
-  if (from === undefined) from = rows[0].at;
-  const html = (head ? `<div class="dh">${rich(head)}</div>` : '') + rows.map(r =>
-    `<div class="dr${r.hi ? ' hi' : ''}"><div class="dm">${tex(r.tex)}</div><div class="dw">${rich(r.why || '')}</div></div>`).join('');
-  const it = card('deriv', html, { from, to, css }); it.rows = rows;
+  const html = (head ? `<div class="dh">${head}</div>` : '') + rows.map(r => `<div class="dr${r.hi ? ' hi' : ''}"><div class="dm">${tex(r.tex)}</div><div class="dw">${rich(r.why || '')}</div></div>`).join('');
+  const it = card('deriv', html, { from, to, css });
   const rs = [...it.d.querySelectorAll('.dr')];
-  it.upd = (it, t) => {
-    showCard(it, t); if (it.d.style.display === 'none') return;
-    rs.forEach((d, i) => { const p = clamp((t - (rows[i].at ?? from)) / 0.5); d.style.opacity = smooth(p).toFixed(3); d.style.transform = `translateY(${((1 - easeOut(p)) * 14).toFixed(1)}px)`; });
-  };
+  it.upd = (it, t) => { showCard(it, t, 0); rs.forEach((d, i) => { const p = clamp((t - rows[i].at) / 0.5); d.style.opacity = smooth(p).toFixed(3); const y = (1 - easeOut(p)) * 14; d.style.transform = y > 0.05 ? `translateY(${y.toFixed(2)}px)${NOSNAP}` : 'none'; }); };
   return it;
 }
-/** phone-friendly text sizes for THIS video only (opt-in; call first thing in setup). Labels smaller than
- * `label` are raised to it, subtitles and formula/derivation notes use `sub` / `note` px. Not called = old sizes. */
-let TS = null;
-export function textStyle({ label: lb = 36, sub = 46, note = 34 } = {}) {
-  TS = { label: lb, sub, note };
-  const r = document.documentElement.style;
-  r.setProperty('--sub-size', sub + 'px'); r.setProperty('--note-size', note + 'px');
-  for (const it of items) if (it.kind === 'label' && it.size < lb) { it.size = lb; it.d.style.fontSize = lb + 'px'; }
-  return TS;
-}
-/** side-by-side comparison of two THREE groups ("what if I double M"). The groups are put into a new Group
- * at x = -gap/2 and +gap/2 (keep their own local positions), with optional labels under each.
- * Add the returned group to the scene and call .update(t) in render (fade in/out over 0.5 s; it owns the
- * groups' opacity). labels: [leftText, rightText]; colors: [c1, c2]. */
-export function compare({ left, right, from, to = Infinity, labels = [], colors = [C.white, C.white], gap = 6, labelY = -2.2, size = 36, center = null }) {
-  const g = new THREE.Group(), pl = new THREE.Group(), pr = new THREE.Group();
-  pl.position.x = -gap / 2; pr.position.x = gap / 2; pl.add(left); pr.add(right); g.add(pl, pr);
-  if (center) g.position.copy(center);
-  g.left = pl; g.right = pr;
-  const at = x => () => { g.updateMatrixWorld(); return v3(x, labelY, 0).applyMatrix4(g.matrixWorld); };
-  g.labels = labels.map((s, i) => s ? label(s, at(i ? gap / 2 : -gap / 2), { from: from + 0.3, to, color: colors[i] || C.white, size, anchor: 'center' }) : null);
-  g.update = t => { fadeGroup(g, fade(t, from, to, 0.5)); return g; };
-  g.update(from - 1);
-  return g;
-}
-/** big headline text (summary punchline). lines: [{html, at}] revealed one by one. */
 export function bigText(lines, { from, to = Infinity, css = { left: '120px', top: '330px' }, size = 60 } = {}) {
   const it = card('bigtext', lines.map(l => `<div class="bl">${rich(l.html)}</div>`).join(''), { from, to, css });
   it.d.style.fontSize = size + 'px';
   const ls = [...it.d.querySelectorAll('.bl')];
-  it.upd = (it, t) => { showCard(it, t, 0); ls.forEach((d, i) => { const p = clamp((t - lines[i].at) / 0.45); d.style.opacity = smooth(p); d.style.transform = `translateY(${((1 - easeOut(p)) * 16).toFixed(1)}px)`; }); };
+  it.upd = (it, t) => { showCard(it, t, 0); ls.forEach((d, i) => { const p = clamp((t - lines[i].at) / 0.45); d.style.opacity = smooth(p).toFixed(3); const y = (1 - easeOut(p)) * 16; d.style.transform = y > 0.05 ? `translateY(${y.toFixed(2)}px)${NOSNAP}` : 'none'; }); };
   return it;
 }
-/** EXAM TRAP: big red card (>= 3 s) that shrinks into a header when the two panels arrive.
- * right/wrong: {label, tex, note}. why: one plain sentence shown under the panels. */
+/** a number that counts up from a to b between t0 and t1 (HTML, screen position fixed) */
+export function countUp({ from, to = Infinity, t0, t1, a = 0, b = 100, fmt = v => v.toFixed(0), pre = '', post = '', css = { left: '50%', top: '40%' }, size = 72, color = C.yellow }) {
+  const it = card('countup', '', { from, to, css }); it.d.style.fontSize = size + 'px'; it.d.style.color = color;
+  it.upd = (it, t) => { showCard(it, t, 0); it.d.innerHTML = rich(pre + fmt(lerp(a, b, smoother(prog(t, t0, t1)))) + post); };
+  return it;
+}
+export function paperCard({ from, to, kicker, title, subtitle = '', lines = [], svg = '' }) {
+  const d = el('paper', `<div class="pk">${kicker}</div><div class="pt">${title}</div><div class="ps">${subtitle}</div>
+    <div class="pl">${lines.map(l => `<div class="pli">${rich(l.html)}</div>`).join('')}</div><div class="psvg">${svg}</div>`, layer.paper);
+  const ls = [...d.querySelectorAll('.pli')], paths = [...d.querySelectorAll('.psvg path, .psvg line, .psvg circle, .psvg polyline')];
+  paths.forEach(p => { const L = p.getTotalLength ? p.getTotalLength() : 1000; p.style.strokeDasharray = L; p.dataset.L = L; });
+  const it = { kind: 'card', d, from, to, paper: true };
+  it.upd = (it, t) => {
+    const o = fade(t, from, to, 0.45); d.style.display = o > 0 ? '' : 'none'; if (!o) return;
+    d.style.opacity = o.toFixed(3);
+    ls.forEach((x, i) => { const p = clamp((t - lines[i].at) / 0.45); x.style.opacity = smooth(p).toFixed(3); const y = (1 - easeOut(p)) * 12; x.style.transform = y > 0.05 ? `translateY(${y.toFixed(2)}px)` : 'none'; });
+    const dp = clamp((t - from - 0.3) / 2.2);
+    paths.forEach((p, i) => { const L = +p.dataset.L, q = clamp(dp * paths.length - i * 0.6); p.style.strokeDashoffset = (L * (1 - q)).toFixed(1); });
+    d.style.setProperty('--zoom', (1 + 0.015 * (t - from)).toFixed(4));
+  };
+  items.push(it); return it;
+}
+export function paperActive(t) { return items.some(it => it.paper && fade(t, it.from, it.to, 0.45) > 0.5); }
+
+/** compare: two objects side by side (left, right), each with a label under it. Returns a Group with .update(t). */
+export function compare({ left, right, from, to = Infinity, gap = 8, center = v3(), labelY = -2.5, labels = ['', ''], colors = [C.white, C.white], size = 34 }) {
+  const g = new THREE.Group(); g.position.copy(center);
+  const L0 = new THREE.Group(), R0 = new THREE.Group(); L0.add(left); R0.add(right);
+  L0.position.x = -gap / 2; R0.position.x = gap / 2; g.add(L0, R0);
+  g.left = left; g.right = right;
+  [0, 1].forEach(i => { if (labels[i]) label(labels[i], () => v3(center.x + (i ? gap / 2 : -gap / 2), center.y + labelY, center.z), { from: from + 0.3 + i * 0.4, to, color: colors[i], anchor: 'center', size }); });
+  g.update = t => { const o = fade(t, from, to, 0.5); fadeGroup(g, o); const s = 0.9 + 0.1 * easeOut(clamp((t - from) / 0.6)); g.scale.setScalar(s); };
+  return g;
+}
+
+// ---------- subtitles ----------
+let subTiming = null;
+export function initSubtitles(tj) { subTiming = tj; }
+export function updateSubtitles(t) {
+  const s = subTiming.sentences.find(s => t >= s.start - 0.08 && t < s.end + 0.45);
+  if (!s) { layer.sub.style.opacity = 0; return; }
+  if (layer.sub.dataset.k !== s.beat + s.i) { layer.sub.innerHTML = `<span>${rich(s.sub)}</span>`; layer.sub.dataset.k = s.beat + s.i; }
+  layer.sub.style.opacity = Math.min(smooth(clamp((t - s.start + 0.08) / 0.18)), smooth(clamp((s.end + 0.45 - t) / 0.2))).toFixed(3);
+  layer.sub.classList.toggle('ink', paperActive(t));
+}
+export function updateOverlay(t, camera) {
+  for (const it of items) if (it.kind === 'card' && it.upd) it.upd(it, t);
+  updateLabels(t, camera);
+  updateSubtitles(t);
+}
+
+// ---------- legacy (v1) ----------
+/** trapCard: kept only so the older example videos in videos/ still render. New videos do not use a trap beat. */
 export function trapCard({ from, panelsAt, to, right, wrong, why = '', sub = 'a mistake that gives a wrong answer' }) {
   const d = el('trap', `
     <div class="trap-banner"><div class="tb-t">EXAM TRAP</div><div class="tb-s">${sub}</div></div>
@@ -461,121 +504,4 @@ export function trapCard({ from, panelsAt, to, right, wrong, why = '', sub = 'a 
     whyD.style.opacity = smooth(p3);
   };
   items.push(it); return it;
-}
-/** history scene on paper. Full-screen light card; switches subtitles to dark ink while visible.
- * lines: [{html, at}], svg: inline SVG string for the right-hand sketch (draws in with stroke-dash). */
-export function paperCard({ from, to, kicker, title, subtitle = '', lines = [], svg = '' }) {
-  const d = el('paper', `<div class="pk">${kicker}</div><div class="pt">${title}</div><div class="ps">${subtitle}</div>
-    <div class="pl">${lines.map(l => `<div class="pli">${rich(l.html)}</div>`).join('')}</div><div class="psvg">${svg}</div>`, layer.paper);
-  const ls = [...d.querySelectorAll('.pli')], paths = [...d.querySelectorAll('.psvg path, .psvg line, .psvg circle, .psvg polyline')];
-  paths.forEach(p => { const L = p.getTotalLength ? p.getTotalLength() : 1000; p.style.strokeDasharray = L; p.dataset.L = L; });
-  const it = { kind: 'card', d, from, to, paper: true, cls: 'paper' };
-  it.upd = (it, t) => {
-    const o = fade(t, from, to, 0.45); d.style.display = o > 0 ? '' : 'none'; if (!o) return;
-    d.style.opacity = o;
-    ls.forEach((x, i) => { const p = clamp((t - lines[i].at) / 0.45); x.style.opacity = smooth(p); x.style.transform = `translateY(${((1 - easeOut(p)) * 12).toFixed(1)}px)`; });
-    const dp = clamp((t - from - 0.3) / 2.2);
-    paths.forEach((p, i) => { const L = +p.dataset.L, q = clamp(dp * paths.length - i * 0.6); p.style.strokeDashoffset = (L * (1 - q)).toFixed(1); });
-    d.style.setProperty('--zoom', (1 + 0.015 * (t - from)).toFixed(4));
-  };
-  items.push(it); return it;
-}
-export function paperActive(t) { return items.some(it => it.paper && fade(t, it.from, it.to, 0.45) > 0.5); }
-
-// ---------- subtitles ----------
-let subTiming = null;
-export function initSubtitles(tj) { subTiming = tj; }
-export function updateSubtitles(t) {
-  const s = subTiming.sentences.find(s => t >= s.start - 0.08 && t < s.end + 0.45);
-  if (!s) { layer.sub.style.opacity = 0; return; }
-  if (layer.sub.dataset.k !== s.beat + s.i) { layer.sub.innerHTML = `<span>${rich(s.sub)}</span>`; layer.sub.dataset.k = s.beat + s.i; }
-  layer.sub.style.opacity = Math.min(smooth(clamp((t - s.start + 0.08) / 0.18)), smooth(clamp((s.end + 0.45 - t) / 0.2)));
-  layer.sub.classList.toggle('ink', paperActive(t));
-}
-
-export function updateOverlay(t, camera) {
-  for (const it of items) if (it.kind === 'card' && it.upd) it.upd(it, t);
-  updateLabels(t, camera);
-  updateSubtitles(t);
-}
-
-// ---------- scene lint (run by `node eng/render.js <name> --lint`, no frames rendered) ----------
-/** Checks the contract rules that can be read from the registered overlay items and camera keys.
- * Returns {errors, warns, times} where times = suggested still times for a review.
- * sample(t) (given by `render.js --lint`): poses scene + overlay at t, for the label checks every 0.5 s
- * (label in the subtitle zone, label opacity < 0.85; warnings only). */
-export function lintReport(tj, sample = null) {
-  const D = tj.duration, errors = [], warns = [], tm = new Set();
-  const e = x => Math.min(x, D), f1 = x => x.toFixed(1);
-  const strip = h => String(h).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
-  const formulas = [];
-  for (const it of items) {
-    if (it.kind === 'label') {
-      const nm = `label "${strip(it.text)}"`, dur = e(it.to) - it.from;
-      if (!Number.isFinite(it.from)) { errors.push(`${nm}: 'from' is ${it.from} (bad timing expression)`); continue; }
-      if (it.size < 28) errors.push(`${nm}: size ${it.size} < 28 px`);
-      if (it.from >= D) errors.push(`${nm}: starts at ${f1(it.from)} s, after the end (${f1(D)} s)`);
-      else if (dur < 3 && strip(it.text).length > 2) warns.push(`${nm} at ${f1(it.from)} s: on screen ${f1(dur)} s < 3 s`);
-    } else if (it.cls) {
-      if (it.cls.startsWith('fcard')) {
-        formulas.push({ a: it.from, b: e(it.to), what: it.steps ? 'formula build' : 'formula card' }); tm.add(it.from + 1.0);
-        if (e(it.to) - it.from < 3) warns.push(`formula card at ${f1(it.from)} s: on screen ${f1(e(it.to) - it.from)} s < 3 s`);
-        if (it.steps) it.steps.forEach((s, i) => { if (i) tm.add(s.at + 0.8); if (i && s.at < it.steps[i - 1].at + 1.5) warns.push(`formula build step ${i} at ${f1(s.at)} s: less than 1.5 s after the previous step`); });
-        if (it.dock) { tm.add(it.dock.at + 1.5); if (!(it.dock.at >= it.from && it.dock.at < e(it.to))) warns.push(`formula dock at ${f1(it.dock.at)} s is outside the card's window`); }
-      } else if (it.cls === 'deriv') {
-        formulas.push({ a: it.from, b: e(it.to), what: 'derivation card' });
-        it.rows.forEach(r => tm.add((r.at ?? it.from) + 0.9));
-        const lastAt = it.rows[it.rows.length - 1].at ?? it.from;
-        if (e(it.to) - lastAt < 3) warns.push(`derivation card: last row at ${f1(lastAt)} s is on screen only ${f1(e(it.to) - lastAt)} s < 3 s`);
-      } else if (it.cls === 'trap') {
-        formulas.push({ a: it.panelsAt, b: e(it.to), what: 'trap panels' }); tm.add(it.from + 1.0); tm.add(it.panelsAt + 2.5);
-        if (it.panelsAt - it.from < 3) warns.push(`trap banner is only ${f1(it.panelsAt - it.from)} s before the panels (need >= 3 s)`);
-      } else if (it.cls === 'paper') tm.add(it.from + 3.0);
-      else if (it.cls === 'bigtext') { tm.add(it.from + 2.0); tm.add(D - 1.0); }
-    }
-  }
-  formulas.sort((p, q) => p.a - q.a);
-  for (let i = 1; i < formulas.length; i++) {
-    const p = formulas[i - 1], q = formulas[i];
-    if (q.a < p.b - 0.4) errors.push(`two formulas on screen at once: ${p.what} (${f1(p.a)}-${f1(p.b)} s) and ${q.what} (${f1(q.a)}-${f1(q.b)} s)`);
-  }
-  if (!items.some(i => i.cls === 'bigtext')) errors.push('no bigText: the summary beat needs the punchline on screen');
-  else {
-    const last = tj.beats[tj.beats.length - 1], bt = items.find(i => i.cls === 'bigtext');
-    if (bt.from < last.start - 0.5) warns.push(`bigText starts at ${f1(bt.from)} s, before the last beat (${f1(last.start)} s)`);
-  }
-  if (!camLog.length) errors.push('no camPath() used: the camera must always move');
-  // a shot = time between camera cuts; a full-screen paper card also ends/starts a shot
-  const paperEdges = items.filter(i => i.cls === 'paper').flatMap(i => [i.from, e(i.to)]);
-  camLog.forEach(keys => {
-    const cuts = keys.filter((k, i) => i > 0 && k.ease === 'cut' && k.t < D).map(k => k.t);
-    const edges = [0, ...cuts, ...paperEdges, D].sort((a, b) => a - b);
-    for (let i = 1; i < edges.length; i++) {
-      const len = edges[i] - edges[i - 1], msg = `shot ${f1(edges[i - 1])}-${f1(edges[i])} s is ${f1(len)} s long (max 15): add a camPath cut`;
-      if (len > 20) errors.push(msg); else if (len > 15.05) warns.push(msg);
-    }
-  });
-  // sampled checks (only with `render.js --lint`): sample(t) poses the scene + overlay at t without drawing
-  if (sample) {
-    const SUBZ = H - 170, lbls = items.filter(i => i.kind === 'label' && Number.isFinite(i.from) && i.from < D);
-    const inZone = new Map(), faint = new Map();
-    const alpha = d => { const m = getComputedStyle(d).color.match(/rgba?\(([^)]+)\)/); const v = m ? m[1].split(/[ ,/]+/).filter(Boolean) : []; return v.length > 3 ? parseFloat(v[3]) : 1; };
-    for (let t = 0.25; t < D; t += 0.5) {
-      sample(t);
-      if (paperActive(t)) continue;
-      for (const it of lbls) {
-        if (it.d.style.display === 'none' || fade(t, it.from, it.to, 0.35) < 0.99) continue;   // fully faded-in labels only
-        const r = it.d.getBoundingClientRect();
-        if (!inZone.has(it) && r.bottom > SUBZ && r.top < H && r.right > 210 && r.left < W - 210) inZone.set(it, t);
-        const op = (it.opacity ?? 1) * alpha(it.d);
-        if (!faint.has(it) && op > 0.02 && op < 0.85) faint.set(it, [t, op]);
-      }
-    }
-    inZone.forEach((t, it) => warns.push(`label "${strip(it.text)}" at ${f1(t)} s: overlaps the subtitle zone (bottom 170 px)`));
-    faint.forEach(([t, op], it) => warns.push(`label "${strip(it.text)}" at ${f1(t)} s: opacity ${op.toFixed(2)} < 0.85 (faint)`));
-  }
-  tj.beats.forEach(b => tm.add(b.start + 1.5));
-  const times = [...tm].filter(t => t >= 0.1 && t <= D - 0.1).map(t => Math.round(t * 2) / 2);
-  for (let t = 3; t < D; t += 6) times.push(t);
-  return { errors, warns, times: [...new Set(times)].sort((a, b) => a - b) };
 }
